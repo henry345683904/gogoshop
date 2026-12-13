@@ -5,6 +5,7 @@
   let products = [], lang = 'zh', category = '', limit = 48, active = null;
   delete names['blind-box-plush'];
   Object.assign(names, {'blind-box':['盲盒','Blind boxes'],'soft-toys':['毛绒玩具','Soft toys'],'other-toys':['其他玩具与周边','Other toys & accessories']});
+  Object.assign(names, {card:['卡片','Cards'],badge:['吧唧','Badges']});
   names.squishy = ['捏捏乐','Squishy'];
   const categoryRank = key => ({'blind-box':0,'soft-toys':1,'squishy':1.5,'keychains-gifts':2,'phone-cases':3,'other-toys':4,'phone-accessories':5,'office-supplies':9}[key] ?? 6);
   const t = (zh,en) => lang==='zh'?zh:en;
