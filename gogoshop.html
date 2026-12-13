@@ -960,6 +960,10 @@
     .product-card {
       position: relative;
       min-width: 0;
+      /* The catalog can hold 900+ cards. Skip layout/paint for offscreen cards so
+         filtering and first paint stay responsive; `auto` remembers real sizes. */
+      content-visibility: auto;
+      contain-intrinsic-size: auto 320px;
     }
 
     #catalog.section { padding-top: 18px; }
@@ -10190,6 +10194,7 @@
         emptyCart: "Your cart is empty",
         continueShopping: "Continue shopping",
         noResults: "No results",
+      moreResultsHint: "Showing first {shown} of {total} matches. Keep typing to narrow the results.",
         soldOutToast: "Sold out",
         addedToCart: "Added to cart",
         cartEmpty: "Cart is empty",
@@ -10375,6 +10380,7 @@
         emptyCart: "购物车为空",
         continueShopping: "继续购物",
         noResults: "没有结果",
+      moreResultsHint: "已显示前 {shown} 条，共 {total} 条匹配结果，请继续输入以缩小范围。",
         soldOutToast: "已售罄",
         addedToCart: "已加入购物车",
         cartEmpty: "购物车为空",
@@ -12786,12 +12792,20 @@
     function renderMenuCategories() {
       const lists = $$("[data-menu-categories]");
       if (!lists.length) return;
-      const markup = categories().map((category) => {
+      const categoryList = categories();
+      // Count every category in one pass instead of rescanning all products per category.
+      const onlineProducts = state.products.filter(isOnlineStoreProduct);
+      const counts = new Map(categoryList.map(key => [key, 0]));
+      for (const product of onlineProducts) {
+        const keys = productCategoryKeys(product);
+        for (const key of categoryList) {
+          if (key === "All" || keys.includes(key)) counts.set(key, counts.get(key) + 1);
+        }
+      }
+      const markup = categoryList.map((category) => {
         const definition = storefrontCategories.find((item) => item.key === category);
         const icon = category === "All" ? "layout-grid" : (definition?.icon || "package");
-        const count = state.products.filter((product) => (
-          isOnlineStoreProduct(product) && (category === "All" || productCategoryKeys(product).includes(category))
-        )).length;
+        const count = counts.get(category) || 0;
         const active = category === state.category;
         return `
           <button class="menu-category-button ${active ? "active" : ""}" type="button" data-menu-category="${escapeHtml(category)}" ${active ? 'aria-current="true"' : ""}>
@@ -15060,15 +15074,19 @@
       }
     }
 
+    const SEARCH_RESULT_LIMIT = 40;
     function renderSearch() {
       const query = $("#searchInput").value.trim().toLowerCase();
       const results = state.products
         .filter(isOnlineStoreProduct)
         .filter((product) => !query || [productName(product), categoryName(productCategoryKey(product)), productDescription(product), productItemCode(product), product.sku, product.barcode].join(" ").toLowerCase().includes(query));
-      $("#searchResults").innerHTML = results.map((product) => `
+      // Rendering every match at once blocks the main thread (and eagerly loads every image).
+      // Show a bounded first page and let the shopper narrow the query instead.
+      const visibleResults = results.slice(0, SEARCH_RESULT_LIMIT);
+      $("#searchResults").innerHTML = visibleResults.map((product) => `
         <div class="result-item">
           <a class="result-product-link" href="#product=${encodeURIComponent(product.id)}" data-product-view="${escapeHtml(product.id)}">
-            <img src="${escapeHtml(imageSource(product.image) || PRODUCT_IMAGE_FALLBACK)}" alt="${escapeHtml(productName(product))}" loading="eager" decoding="async">
+            <img src="${escapeHtml(imageSource(product.image) || PRODUCT_IMAGE_FALLBACK)}" alt="${escapeHtml(productName(product))}" loading="lazy" decoding="async">
           </a>
           <div>
             <a class="result-product-link" href="#product=${encodeURIComponent(product.id)}" data-product-view="${escapeHtml(product.id)}"><strong>${escapeHtml(productName(product))}</strong></a>
@@ -15081,6 +15099,10 @@
           </button>
         </div>
       `).join("") || `<div class="empty-state">${t("noResults")}</div>`;
+      if (results.length > visibleResults.length) {
+        $("#searchResults").insertAdjacentHTML("beforeend",
+          `<div class="empty-state search-result-more">${t("moreResultsHint").replace("{shown}", visibleResults.length).replace("{total}", results.length)}</div>`);
+      }
       refreshIcons();
     }
 
