@@ -25,6 +25,7 @@
 @media(max-width:650px){.workspace-bar .save-state{max-width:none;font-size:10px;margin-left:0}}
 
 /* Compact monthly overview with a movable, view-only floating bubble. */
+.cloud-bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:10px;padding:5px 8px;margin-bottom:6px;border:1px solid #dce8df;border-radius:6px;background:#eff7f2;color:#4e7e65}.cloud-bar button{font-size:10px;padding:4px 7px}.cloud-bar [hidden]{display:none!important}.cloud-bar #cloudMessage{margin-left:auto;color:#7a9183;font-size:9px}#cloudForm label{display:block;margin:10px 0 5px}#cloudForm input{width:100%;padding:9px}#cloudSubmit{margin-top:15px}#cloudError{font-size:11px;color:#b14252;margin-top:12px;line-height:1.7}
 .daily-table-surface{position:relative;isolation:isolate}
 .table-lock-watermark{display:none;position:absolute;inset:0;z-index:3;align-items:center;justify-content:center;pointer-events:none;user-select:none;overflow:hidden;color:#245b3a;opacity:.075}
 .editing-locked .table-lock-watermark{display:flex}
@@ -66,6 +67,9 @@ footer #exportPath:empty{display:none}
 </style></head>
 <body>
 <main>
+<div class="cloud-bar"><span id="cloudIdentity">尚未登录云端</span><button id="cloudLogin">登录云端</button><button id="cloudRefresh" hidden>同步刷新</button><button id="cloudMigrate" hidden>将当前设备旧账本导入云端</button><button id="cloudLogout" hidden>退出云端</button><span id="cloudMessage">同一账号登录可跨设备查看；旧账本不会自动上传。</span></div>
+<dialog id="cloudDialog"><div class="dialog-heading"><h2>登录云端账本</h2><button id="closeCloud" aria-label="关闭云端登录">×</button></div><p class="muted">使用已有 GO GO SHOP 账号的邮箱和密码。所有设备登录同一账号即可查看同一本账本。各账号账本相互隔离。</p><form id="cloudForm"><label for="cloudEmail">账号邮箱</label><input id="cloudEmail" type="email" autocomplete="username" required><label for="cloudPassword">密码</label><input id="cloudPassword" type="password" autocomplete="current-password" required><button type="submit" class="primary" id="cloudSubmit">登录并查看</button><p id="cloudError" role="status"></p></form><p class="muted">没有账号？先在商城注册账号；这里不会自动创建账号。登录前请确认设备可信。云端连接失败时禁止保存，避免误报同步成功。</p></dialog>
+
   <div class="workspace-bar">
     <div class="control-group"><select id="person" aria-label="人员"></select><button id="addPerson" title="新增人员">＋ 人员</button><span class="divider"></span><button id="prevMonth" aria-label="上个月">‹</button><input id="month" type="month" aria-label="月份"><button id="nextMonth" aria-label="下个月">›</button><span class="save-state" id="status" role="status">正在连接本机…</span></div>
     <div class="control-group workspace-actions"><button id="sample" title="请从本地工作台备份后使用恢复导入">历史导入说明</button><button id="openOutput">打开 Excel 文件夹</button><button id="rates">提成规则</button><button id="backup" title="自动保留保存前快照，建议定期备份到其他磁盘">备份</button><button id="restore">恢复</button><button id="export">导出 Excel</button><button class="primary" id="newRecord">＋ 记一笔</button></div>
@@ -98,7 +102,7 @@ footer #exportPath:empty{display:none}
 <input type="file" id="file" accept=".json" hidden><div id="toast" role="status" aria-live="polite"></div>
 <dialog id="historyDialog"><div class="dialog-heading"><h2>修改历史</h2><button id="closeHistory" aria-label="关闭修改历史">×</button></div><p class="muted">最近200次保存；新记录显示修改前后值，较早记录由保存前快照推算。不自动回滚数据。</p><div id="historyList"></div></dialog>
 <dialog id="deleteDialog"><h2>确认删除这笔记录？</h2><p id="deleteDescription"></p><p class="muted">删除将影响每日、每月金额和提成；操作会记入修改历史并保留保存前快照。</p><div class="dialog-actions"><button id="cancelDelete" autofocus>取消，不删除</button><button id="confirmDelete" class="danger">确认删除</button></div></dialog>
-<script type="module">function amountCents(value) {
+<script src="/store-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="module">function amountCents(value) {
   const [whole, fraction = ''] = String(value).split('.');
   return Number(whole) * 100 + Number(fraction.padEnd(2, '0').slice(0, 2));
 }
@@ -271,8 +275,9 @@ function setupSummaryWidget() {
   });
   if (typeof ResizeObserver !== 'undefined') {
     const observer = new ResizeObserver(fitCanvasSpace);
-    for (const selector of ['.workspace-bar','.safety-bar','#monthlySummary','.canvas-toolbar','.canvas-caption','#issues','.canvas-bottom','footer'])
-      observer.observe(document.querySelector(selector));
+    for (const selector of ['.cloud-bar','.workspace-bar','.safety-bar','#monthlySummary','.canvas-toolbar','.canvas-caption','#issues','.canvas-bottom','footer']){
+      const element=document.querySelector(selector);if(element)observer.observe(element);
+    }
   }
 }
 
@@ -302,6 +307,7 @@ function updateSafety() {
   }
   for(const button of document.querySelectorAll('[data-new-daily],[data-add],[data-save-daily],[data-delete],[data-discard-daily],[data-switch],#newRecord,#addPerson,#sample,#restore,#rates,#rateShortcut'))
     button.disabled=editLocked||pending>0;
+  cloudStatus();
   fitCanvasSpace();
 }
 function requestDelete(row) {
@@ -370,7 +376,7 @@ function toast(message) {
   toastTimer = setTimeout(() => $('toast').style.display = 'none', 6000);
 }
 function run(fn) {return async event => {try {await fn(event);} catch (error) {toast(error.message);}};}
-async function api(path, body) { return browserApi(path,body);
+async function api(path, body) { return cloudApi(path,body);
 /*
   const response = await fetch('/api/' + path, {method:'POST', headers:{'Content-Type':'application/json','X-Workbench-Token':token,'X-Edit-Session':editSession}, body:JSON.stringify(body)});
   const result = await response.json();
@@ -394,7 +400,7 @@ function mutate(change, afterSave) {
   });
   saveQueue = job.catch(() => {});
   return job.then(() => {
-    $('status').className = 'save-state'; $('status').textContent = '● 已保存到当前浏览器';
+    $('status').className = 'save-state'; $('status').textContent = cloudUser?'● 已保存到云端':'● 已保存到当前浏览器';
   }, error => {
     $('status').className = 'save-state error'; $('status').textContent = '保存失败，请检查提示';
     throw error;
@@ -719,7 +725,7 @@ $('file').onchange = run(async () => {
   try {
     const file = $('file').files[0]; if (!file) return;
     const next = JSON.parse(await file.text());
-    if (!confirm('备份将替换全部人员和记录，替换前自动保留快照。继续？')) return;
+    if (!confirm('备份将替换当前账本的全部人员和记录（登录云端时将同步影响其他设备），保存前保留历史。继续？')) return;
     await mutate(s => {for (const k of Object.keys(s)) delete s[k]; Object.assign(s,next);});
     toast('备份已恢复');
   } finally {$('file').value = '';}
@@ -736,7 +742,7 @@ $('export').onclick = run(async () => {
   try {
     const result = await api('export',{person:person(),month:month()});
     $('exportPath').textContent = '已生成：' + result.path; toast('Excel 已生成，点击下方“打开 Excel 文件夹”查看');
-  } finally {exportBusy = false; setBusy(); $('export').textContent = '导出 Excel';}
+  } finally {exportBusy = false; setBusy(); updateSafety(); $('export').textContent = '导出 Excel';}
 });
 $('openOutput').onclick = run(() => api('open-output',{}));
 window.addEventListener('beforeunload', event => {
@@ -875,6 +881,183 @@ function downloadBrowserXlsx(records,rates,info){
   const url=URL.createObjectURL(zipFiles(files)),a=document.createElement('a');a.href=url;a.download=`${info.month}-提成月报.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
 
+// Cloud extension for static version. Isolated auth storage, no shared admin session.
+const cloudClient=(()=>{try{return window.supabase?.createClient(
+  window.GOGO_SHOP_CONFIG?.supabaseUrl,
+  window.GOGO_SHOP_CONFIG?.supabasePublishableKey,
+  {auth:{storageKey:'xian-cloud-auth-v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}
+);}catch{return null;}})();
+let cloudUser=null,cloudReady=false,cloudRequestBusy=false,cloudSyncBusy=false,cloudCheckingSession=true;
+let cloudLoginHint='';
+let cloudLastError='';
+const dirtyCloudView=()=>pending>0||[...dailyDrafts.values()].some(meaningfulDraft)||
+  [...document.querySelectorAll('.daily-cell,.edit-cell')].some(el=>el.value!==el.defaultValue);
+function cloudStatus(){
+  const unavailable=cloudCheckingSession||cloudRequestBusy||(cloudUser&&!cloudReady);
+  for(const id of ['editLock','dailyEditLock'])if($(id))$(id).disabled=!!unavailable||pending>0;
+  for(const id of ['backup','export'])$(id).disabled=!!unavailable||pending>0||exportBusy;
+  if(unavailable)
+    for(const button of document.querySelectorAll('[data-new-daily],[data-add],[data-save-daily],[data-delete],[data-discard-daily],#newRecord,#restore,#sample,#addPerson,#backup,#export'))button.disabled=true;
+  $('cloudLogin').disabled=cloudRequestBusy||cloudCheckingSession;
+  $('cloudLogout').disabled=cloudRequestBusy||pending>0;
+  $('cloudMigrate').disabled=cloudRequestBusy||pending>0||editLocked;
+  const identity=cloudUser?`云端账号：${cloudUser.email}`:'尚未登录云端';
+  $('cloudIdentity').textContent=identity;
+  $('cloudLogin').hidden=!!cloudUser;
+  for(const id of ['cloudRefresh','cloudLogout'])$(id).hidden=!cloudUser;
+  $('cloudMigrate').hidden=!cloudReady;
+  $('cloudMessage').textContent=cloudCheckingSession?'正在检查登录状态，请稍候':cloudReady?'当前为云端账本 · 同账号跨设备共享 · 保留原浏览器旧账本':cloudUser?'云端尚未连接，禁止编辑':cloudLoginHint||'未登录时为本地模式（不跨设备）；登录后切换为独立云端账本';
+  if(cloudUser){
+    $('status').textContent=cloudCheckingSession||cloudRequestBusy?'正在连接云端…':pending>0?'● 正在保存到云端…':cloudLastError|| (cloudReady?'● 云端已同步':'云端未就绪，禁止编辑');
+    $('status').className=cloudLastError?'save-state error':'save-state';
+    $('localHint').textContent='云端账号隔离 · 建议定期备份';
+  }
+}
+async function cloudDocument(){
+  const owner=cloudUser?.id;if(!owner)throw Error('请先登录云端账号');
+  await ensureCloudAccount();
+  const {data,error}=await cloudClient.from('xian_documents').select('revision,body').eq('owner_id',owner).maybeSingle();
+  if(error)throw Error('云端表尚未配置或连接失败：'+error.message);
+  if(cloudUser?.id!==owner)throw Error('读取时账号已变化，请刷新页面');
+  return data?{revision:Number(data.revision),state:data.body}:{revision:0,state:blankState()};
+}
+async function ensureCloudAccount(){
+  const {data,error}=await cloudClient.auth.getSession();
+  if(error||data.session?.user?.id!==cloudUser?.id){
+    cloudReady=false;cloudLastError='当前登录账号已变化或过期，请保留未保存内容后刷新页面重新登录';
+    cloudLockView();cloudStatus();throw Error(cloudLastError);
+  }
+}
+function cloudLockView(){
+  browserEditSession='';editSession='';editLocked=true;updateSafety();
+}
+async function activateCloud(){
+  cloudReady=false;cloudStatus();
+  try{
+    const doc=await cloudDocument();validateBrowserState(doc.state);
+    state=doc.state;revision=doc.revision;dailyDrafts.clear();cloudReady=true;cloudLastError='';
+    cloudLockView();render();cloudStatus();
+  }catch(error){
+    cloudLastError='云端连接失败，禁止编辑';
+    state=blankState();revision=0;dailyDrafts.clear();cloudLockView();render();cloudStatus();throw error;
+  }
+}
+async function cloudApi(path,body){
+  if(cloudCheckingSession||cloudRequestBusy)throw Error('正在切换账号或检查登录状态，请稍后再操作');
+  if(!cloudUser)return browserApi(path,body);
+  if(!cloudReady)throw Error('云端尚未连接，请同步刷新或退出云端后使用本地模式');
+  await ensureCloudAccount();
+  if(path==='save'){
+    if(editLocked||!browserEditSession)throw Error('当前已上锁');
+    validateBrowserState(body.state);
+    const userId=cloudUser.id;
+    let response;
+    try{response=await cloudClient.rpc('xian_save_document',{p_expected_revision:body.revision,p_body:body.state});}
+    catch(error){cloudLastError='云端保存失败，本次修改未同步';throw Error(cloudLastError+'：'+error.message);}
+    const {data,error}=response;
+    if(error){
+      cloudLastError='云端保存失败，本次修改未同步';
+      if(error.code==='40001'||error.message.includes('XIAN_REVISION_CONFLICT'))
+        throw Error('其他设备已修改账本，本次未覆盖云端。请先复制未保存内容，按Esc还原该格，再同步刷新后重新录入。');
+      throw Error('云端保存失败，本次修改未同步：'+error.message);
+    }
+    if(cloudUser?.id!==userId)throw Error('账号发生变化，请刷新页面');
+    cloudLastError='';
+    return {revision:Number(data.revision)};
+  }
+  if(path==='history'){
+    const {data,error}=await cloudClient.from('xian_history').select('revision,created_at,before_body,after_body').eq('owner_id',cloudUser.id).order('revision',{ascending:false}).limit(200);
+    if(error)throw Error('历史读取失败：'+error.message);
+    return {entries:data.map(row=>({revision:row.revision,time:new Date(row.created_at).toLocaleString('zh-CN'),source:'云端操作记录',changes:browserChanges(row.before_body,row.after_body)}))};
+  }
+  if(path==='export'){
+    const doc=await cloudDocument();
+    if(doc.revision!==revision)throw Error('云端已有更新，请同步刷新后导出');
+    if(doc.state.issues.length)throw Error('请先核对历史表提示');
+    const rows=doc.state.records.filter(r=>r.person===body.person&&r.date.startsWith(body.month));
+    if(!rows.length)throw Error('本月没有记录');
+    downloadBrowserXlsx(rows,{},body);
+    return {path:'云端账本已导出到浏览器下载文件夹'};
+  }
+  return browserApi(path,body);
+}
+async function refreshCloud(quiet=false){
+  if(!cloudUser||!cloudReady||cloudRequestBusy||cloudSyncBusy)return;
+  if(dirtyCloudView()||document.querySelector('dialog[open]')){
+    if(!quiet)toast('当前有未保存输入或打开的弹窗，请先完成或取消，再同步刷新');
+    return;
+  }
+  cloudSyncBusy=true;
+  try{
+    const doc=await cloudDocument();
+    if(!cloudUser||dirtyCloudView()||document.querySelector('dialog[open]'))return;
+    if(doc.revision!==revision){
+      validateBrowserState(doc.state);state=doc.state;revision=doc.revision;cloudLockView();render();
+      if(!quiet)toast('已读取其他设备的最新记录，并重新上锁');
+    }else if(!quiet)toast('已经是云端最新记录');
+    cloudLastError='';cloudStatus();
+  }catch(error){cloudLastError='云端刷新失败，请检查网络';cloudStatus();if(!quiet)toast(error.message);}
+  finally{cloudSyncBusy=false;}
+}
+async function setupCloud(){
+  cloudStatus();
+  if(!cloudClient){cloudCheckingSession=false;cloudLoginHint='云端登录组件加载失败，当前仅本地保存；请刷新后重试';updateSafety();$('cloudLogin').disabled=true;return;}
+  $('cloudLogin').onclick=()=>$('cloudDialog').showModal();
+  $('closeCloud').onclick=()=>{if(!cloudRequestBusy)$('cloudDialog').close();};
+  $('cloudDialog').addEventListener('cancel',e=>{if(cloudRequestBusy)e.preventDefault();});
+  $('cloudForm').onsubmit=run(async event=>{
+    event.preventDefault();
+    if(dirtyCloudView())throw Error('请先保存或取消当前草稿，再登录云端');
+    cloudRequestBusy=true;cloudStatus();$('cloudSubmit').disabled=true;$('cloudError').textContent='';
+    try{
+      const {data,error}=await cloudClient.auth.signInWithPassword({email:$('cloudEmail').value.trim(),password:$('cloudPassword').value});
+      $('cloudPassword').value='';
+      if(error)throw Error('登录失败：'+error.message);
+      cloudUser=data.user;await activateCloud();$('cloudDialog').close();toast('已连接云端，同一账号可跨设备查看');
+    }catch(error){$('cloudPassword').value='';$('cloudError').textContent=error.message;cloudStatus();}
+    finally{cloudRequestBusy=false;$('cloudSubmit').disabled=false;updateSafety();}
+  });
+  $('cloudRefresh').onclick=run(async()=>{
+    if(cloudUser&&!cloudReady){if(dirtyCloudView())throw Error('请先处理未保存输入');await activateCloud();}
+    else await refreshCloud();
+  });
+  $('cloudLogout').onclick=run(async()=>{
+    if(dirtyCloudView())throw Error('请先保存或取消未完成输入，再退出云端');
+    cloudRequestBusy=true;cloudStatus();
+    try{
+      const {error}=await cloudClient.auth.signOut({scope:'local'});if(error)throw error;
+      cloudUser=null;cloudReady=false;cloudLastError='';const doc=await browserDocument();
+      state=doc.state;revision=doc.revision;dailyDrafts.clear();cloudLockView();render();
+      $('status').textContent='● 已退出云端 · 浏览器本地模式';$('localHint').textContent='仅当前浏览器 · 请定期备份';cloudStatus();
+    }finally{cloudRequestBusy=false;updateSafety();}
+  });
+  $('cloudMigrate').onclick=run(async()=>{
+    if(!cloudReady||dirtyCloudView())throw Error('请先处理当前未保存输入，再迁移旧账本');
+    requireEditing();
+    const local=await browserDocument();
+    if(!local.state.records.length)throw Error('此浏览器没有旧记录；本机Python版请先导出JSON备份，再使用恢复导入云端');
+    if(state.records.length)throw Error('云端已有记录，为避免覆盖不自动合并。请先备份两端数据后再核对导入');
+    if(!confirm(`将当前浏览器 ${local.state.records.length} 笔记录（包括姓名、金额、报单内容）上传到账号 ${cloudUser.email} 的私有Supabase云端账本？原本地记录仍保留。`))return;
+    await mutate(s=>{for(const key of Object.keys(s))delete s[key];Object.assign(s,structuredClone(local.state));});
+    cloudStatus();toast('旧账本已迁移到当前账号云端，其他设备登录同一账号即可查看');
+  });
+  cloudClient.auth.onAuthStateChange((event,session)=>{
+    if(cloudUser&&!cloudRequestBusy&&(event==='SIGNED_OUT'||(session?.user&&session.user.id!==cloudUser.id))){
+      // Do not fall back to local writes or automatically reload over unsaved input.
+      cloudReady=false;cloudLastError='登录状态已变化，编辑已停止；请保留未保存内容后刷新页面';
+      cloudLockView();cloudStatus();toast(cloudLastError);
+    }
+  });
+  try{
+    const {data,error}=await cloudClient.auth.getSession();
+    if(error)throw error;
+    if(data.session){cloudUser=data.session.user;try{await activateCloud();}catch(e){toast(e.message);}}
+  }catch(error){cloudLoginHint='登录状态读取失败，请重新登录';}
+  finally{cloudCheckingSession=false;updateSafety();}
+  setInterval(()=>refreshCloud(true),20000);
+  window.addEventListener('focus',()=>refreshCloud(true));
+}
+
 setupSummaryWidget();
 setupSafety();
 (async () => {
@@ -890,7 +1073,8 @@ setupSafety();
     $('month').value = monthDays(view.month || '').length ? view.month : localDate().slice(0,7);
     $('selectedDay').value = monthDays(month()).includes(view.day) ? view.day : (localDate().startsWith(month()) ? localDate() : month()+'-01');
     render(); if (state.people.includes(view.person)) {$('person').value=view.person; render();}
-    $('status').textContent='● 浏览器本地保存 · 不跨设备同步';
+    $('status').textContent='● 浏览器本地保存 · 未登录云端';
+    await setupCloud();
   } catch (error) {$('status').className='save-state error'; $('status').textContent='连接失败'; toast('无法连接本地服务，请重新启动工作台：' + error.message);}
 })();
 </script>
