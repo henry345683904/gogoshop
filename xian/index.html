@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>提成工作台 · 表格画布</title><style>:root{font-family:"Microsoft YaHei","Segoe UI",sans-serif;color:#26384b;background:#f4f6f8;font-size:13px;font-synthesis:none;--teal:#087e77;--line:#e1e7ec;--muted:#7a8797}
+*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit;color:inherit}button,input,select{border:1px solid #dce3e9;border-radius:7px;background:white;padding:8px 11px}button{cursor:pointer;white-space:nowrap}button:hover{border-color:#78afa9;background:#f1faf8}button:disabled{opacity:.55;cursor:wait}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #12a197;outline-offset:2px}.primary{background:var(--teal);border-color:var(--teal);color:white}.primary:hover{background:#066b65;color:white}h1,h2,p{margin:0}h2{font-size:18px}.topbar{background:#fff;border-bottom:1px solid var(--line);padding:20px 30px;display:flex;justify-content:space-between;align-items:center}.brand{display:flex;gap:12px;align-items:center}.brand-icon{width:41px;height:41px;border-radius:11px;display:grid;place-items:center;background:#e6f4f0;color:var(--teal);font-size:29px}.brand h1{font-size:21px;letter-spacing:.4px}.brand h1 span{font-size:11px;background:#edf3f5;border:1px solid #dce6eb;padding:3px 7px;border-radius:5px;vertical-align:middle;font-weight:500;color:#637789;margin-left:8px}.brand p{font-size:12px;color:var(--muted);margin-top:5px}.save-state{font-size:12px;color:#448778}.save-state.error{color:#bb3c4c}.save-state.pending{color:#ae7724}main{padding:20px 28px 0;max-width:2200px;margin:auto}.workspace-bar,.control-group{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.workspace-bar{justify-content:space-between;gap:14px;margin-bottom:18px}.divider{width:1px;height:23px;background:var(--line);margin:0 4px}#person{min-width:105px;font-weight:600}#month{font-size:14px;font-weight:600;max-width:160px}#prevMonth,#nextMonth{font-size:20px;line-height:19px;padding:7px 12px}.monthly-summary{display:grid;grid-template-columns:1.12fr 1fr 1fr 1fr 1.18fr;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 3px 9px #213a4d03;margin-bottom:22px;overflow:hidden}.month-heading{padding:23px 22px}.eyebrow{font-size:9px;letter-spacing:1.5px;color:#83949e;font-weight:600}.month-heading h2{margin:8px 0 7px;font-size:20px}.summary-note{color:var(--muted);font-size:12px}.metric{margin:23px 0;padding:2px 22px;border-left:1px solid #edf0f2;min-width:0}.metric>span{color:#7b8794;font-size:12px;display:flex;justify-content:space-between;gap:8px;align-items:center}.metric strong{display:block;font-size:clamp(20px,2vw,29px);margin-top:13px;font-variant-numeric:tabular-nums;letter-spacing:-.5px;overflow-wrap:anywhere}.commission-metric{background:#ecf7f2;margin:0;border-left:0;padding-top:25px;padding-bottom:20px;color:#08766e}.commission-metric>span{color:#44857a}.commission-metric small{display:block;margin-top:9px;font-size:10px;color:#64968c}.text-button{border:0;background:transparent;color:var(--teal);padding:4px 2px;font-size:12px}.canvas-toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.segmented{display:flex;padding:3px;background:#e6ebef;border-radius:8px}.segmented button{border:0;background:transparent;border-radius:6px;color:#6e7e8e;padding:8px 15px}.segmented button[aria-pressed=true]{color:var(--teal);background:white;box-shadow:0 1px 4px #22374814;font-weight:600}.checkbox-label{display:flex;gap:5px;align-items:center;white-space:nowrap;font-size:12px;color:#6b7d8c}.checkbox-label input{accent-color:var(--teal);width:14px;height:14px}.zoom-control{display:flex;align-items:center;background:white;border:1px solid var(--line);border-radius:7px}.zoom-control button{border:0;background:transparent;padding:7px 10px;border-radius:0}#zoomReset{min-width:56px;font-size:12px;border-left:1px solid #edf0f2;border-right:1px solid #edf0f2}.canvas-caption{display:flex;justify-content:space-between;gap:12px;color:#83919e;font-size:11px;padding:13px 1px 10px;flex-wrap:wrap}.canvas-caption span:first-child{color:#607786}.canvas-viewport{height:calc(100vh - 380px);min-height:400px;overflow:auto;overscroll-behavior:contain;border:1px solid #dce3e8;border-radius:10px;background-color:#ebf0f2;background-image:radial-gradient(#bdcbd0 0.7px,transparent 0.7px);background-size:17px 17px;scrollbar-color:#b6c7cc #e6ecef;scrollbar-width:thin;position:relative}.canvas-grid{display:grid;grid-template-columns:repeat(var(--columns,5),340px);gap:17px;padding:22px;width:max-content;min-width:100%;align-items:start;transform-origin:top left}.canvas-grid.single{grid-template-columns:minmax(440px,800px);width:100%;justify-content:center;min-width:480px}.day-sheet{background:white;border:1px solid #d8e2e6;border-radius:8px;box-shadow:0 3px 8px #2d525c08;overflow:hidden;scroll-margin:15px}.day-sheet.selected{border:2px solid #299b8f;box-shadow:0 0 0 3px #16897715}.sheet-header{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;background:#f6f9fa;border-bottom:1px solid var(--line)}.selected .sheet-header{background:#e9f6f1}.date-button{border:0;background:transparent;padding:0;text-align:left;font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}.date-button span{font-size:10px;font-weight:400;color:#8a99a2}.date-mark{font-size:9px;color:#198375!important;background:#d5eee5;border-radius:3px;padding:2px 4px}.sheet-count{font-size:10px;color:#85959f}.sheet-summary{display:grid;grid-template-columns:1fr 1fr;padding:12px;gap:10px 15px;font-size:10px;border-bottom:1px solid var(--line)}.sheet-summary div{display:flex;justify-content:space-between;gap:7px;align-items:center;color:#82909b}.sheet-summary b{font-weight:500;font-size:12px;font-variant-numeric:tabular-nums;color:#374f61}.sheet-summary .day-commission{background:#edf8f3;border-radius:4px;padding:5px 7px;margin:-3px -4px;color:#508675}.sheet-summary .day-commission b{color:#087a6a;font-weight:700}.day-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px}.day-table col:first-child{width:23%}.day-table col:last-child{width:27px}.day-table th{font-size:10px;font-weight:500;color:#82929e;text-align:right;padding:8px 8px;background:#fbfcfd;border-bottom:1px solid var(--line)}.day-table th:first-child{text-align:left}.day-table td{border-right:1px solid #edf1f4;border-bottom:1px solid #edf1f4;height:30px;padding:0;text-align:right;font-variant-numeric:tabular-nums}.day-table td:last-child{border-right:0}.edit-cell{width:100%;min-width:0;border:0;background:transparent;border-radius:0;outline:none;padding:8px;font-size:11px;text-align:right;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield}.edit-cell::-webkit-inner-spin-button{appearance:none}.edit-cell[data-field=order]{text-align:left;color:#456272}.edit-cell:focus{background:#eaf7f3;box-shadow:inset 0 0 0 2px #45a692;outline:none}.edit-cell.invalid{box-shadow:inset 0 0 0 2px #d55b63;background:#fff0f1}.empty-kind{width:100%;border:0;border-radius:0;background:transparent;color:#c6d0d7;font-size:11px;padding:6px}.empty-kind:hover{background:#eef7f4;color:#148578}.remove-row{color:#a8b6c0;border:0;background:none;padding:4px 6px;font-size:14px}.remove-row:hover{color:#bb394e;background:#fff0f2}.sheet-add{display:flex;justify-content:center;width:100%;border:0;border-radius:0;color:#63978b;background:#fcfefd;font-size:11px;padding:9px}.sheet-add:hover{background:#e8f5ef}.sheet-empty{padding:13px 12px;color:#a3afb7;font-size:11px;display:flex;justify-content:space-between;align-items:center;gap:8px}.sheet-empty button{font-size:10px;padding:4px 9px;color:#5d9184}.day-sheet.empty-day .sheet-header{background:#f9fbfc}.day-sheet.empty-day:not(.selected){opacity:.82}.day-sheet.empty-day .sheet-summary{display:none}.single .day-sheet .sheet-summary{padding:20px;gap:18px;font-size:13px}.single .sheet-summary b{font-size:17px}.single .sheet-header{padding:17px 20px}.single .date-button{font-size:18px}.single .day-table th{padding:12px 16px;font-size:12px}.single .edit-cell{padding:12px 16px;font-size:14px}.single .day-table td{height:42px}.single .sheet-empty{padding:35px 20px}.single .empty-day .sheet-summary{display:grid}.single .sheet-add{padding:14px;font-size:13px}.single .empty-day .sheet-empty{min-height:140px}.board-empty{grid-column:1/-1;background:white;border:1px solid var(--line);padding:40px;color:#7a8c98;border-radius:8px;max-width:700px}.board-empty button{margin-top:15px}.canvas-bottom{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:11px 2px;font-size:10px;color:#7d919d}.canvas-bottom span:nth-child(2){color:#75887e}.muted{color:#84939f;font-size:11px;line-height:1.8}footer{padding:12px 0 17px;border-top:1px solid #e3e9ed}footer .control-group{gap:18px}#exportPath{margin-top:8px;color:#548273;font-size:11px;overflow-wrap:anywhere}.warn{padding:13px 16px;background:#fff6df;border:1px solid #ead39a;border-radius:8px;font-size:12px;line-height:1.9;margin-bottom:17px}.warn details{margin-top:4px}.warn summary{cursor:pointer}.warn button{margin-top:8px;font-size:12px}dialog{border:1px solid var(--line);border-radius:14px;max-width:470px;width:calc(100vw - 32px);padding:25px;color:#26384b;box-shadow:0 20px 100px #173c4d33}dialog::backdrop{background:#203b4d66;backdrop-filter:blur(3px)}.dialog-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;gap:12px}.dialog-heading h2{margin-top:5px}.dialog-heading>button{border:0;color:#80939e;font-size:22px;padding:0 5px}.form-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}form label{display:block;font-size:12px;color:#657e8e;margin:14px 0 7px}form input,form select{width:100%;padding:10px 12px}form p{margin:14px 0}.dialog-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px}.rate-explanation{font-size:12px;color:#82939c;line-height:1.8}.invalid-entry{outline:1px solid #c94c59}#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);max-width:min(90vw,650px);padding:13px 22px;color:white;background:#214c49;border-radius:9px;box-shadow:0 6px 20px #183c3c33;font-size:13px;display:none;z-index:20}
+@media(min-width:1800px){.canvas-viewport{height:calc(100vh - 375px)}}@media(max-width:1100px){main{padding:18px 18px 0}.metric{padding-left:15px;padding-right:15px}.month-heading{padding-left:16px;padding-right:14px}.monthly-summary{grid-template-columns:1fr 1fr 1fr}.month-heading{grid-column:1/-1;padding:13px 17px;display:flex;align-items:center;gap:14px;border-bottom:1px solid #edf0f2}.month-heading h2{font-size:17px;margin:0}.month-heading .eyebrow{display:none}.commission-metric{grid-column:1/-1;display:flex;gap:20px;align-items:center;padding:12px 17px}.commission-metric strong{margin:0;font-size:24px}.commission-metric small{margin:0}.metric:not(.commission-metric){margin:15px 0}.canvas-viewport{height:65vh}.canvas-caption span:last-child{display:none}}
+@media(max-width:650px){.topbar{padding:15px}.brand h1{font-size:18px}.brand p{font-size:10px}.brand-icon{width:35px;height:35px}.save-state{font-size:10px;max-width:100px;text-align:right}.brand h1 span{font-size:9px;padding:2px 4px;margin-left:3px}main{padding:14px 10px 0}.workspace-bar>.control-group:last-child{width:100%;gap:6px}.workspace-bar>.control-group:last-child button{padding:7px 9px;flex-grow:1}.workspace-bar>.control-group:last-child #rates{flex-grow:0}.monthly-summary{margin-bottom:15px}.metric strong{font-size:18px}.metric{padding:0 10px}.metric>span{font-size:10px}.month-heading{gap:10px;flex-wrap:wrap}.month-heading h2{font-size:15px}.summary-note{font-size:10px}.commission-metric{padding:12px;gap:12px;flex-wrap:wrap}.commission-metric strong{font-size:23px}.canvas-toolbar>.control-group{gap:6px}.view-options{width:100%;justify-content:space-between}.checkbox-label{font-size:11px}.segmented button{padding:8px 12px}.canvas-grid{padding:14px;gap:13px}.canvas-grid.single{grid-template-columns:360px;min-width:388px;justify-content:start}.canvas-bottom #localHint{display:none}.canvas-caption{font-size:10px}.canvas-viewport{min-height:390px}.form-columns{gap:10px}footer .control-group{gap:10px}footer .muted{width:100%}}
+
+/* Compact workspace: title banner removed. */
+.preview-table col:last-child{width:auto}.preview-table td{height:30px;padding:7px 8px;color:#4b6473}.preview-table td:first-child{text-align:left}.day-sheet{cursor:pointer}.expand-hint{margin-left:6px;color:#398c7d;font-size:9px}
+.canvas-grid.single{display:block;width:100%;min-width:1140px;padding:14px}
+.daily-editor{background:#fff;border:1px solid #d7e4de;border-radius:8px;overflow:hidden;box-shadow:0 3px 10px #2445340a}
+.daily-editor-heading{padding:12px 15px;display:flex;justify-content:space-between;align-items:center;gap:15px;border-bottom:1px solid #dce8df;background:#f9fcfa}
+.daily-editor-heading h2{font-size:16px}.daily-editor-heading .control-group{gap:16px}.daily-editor-heading .text-button{font-size:11px}
+.daily-totals{display:flex;align-items:center;gap:25px;padding:12px 16px;font-size:11px;color:#7b8b82;flex-wrap:wrap}.daily-totals b{margin-left:9px;color:#3c5d4c;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}.daily-totals .daily-commission b{color:#007c64}.daily-save-hint{margin-left:auto;font-size:10px;color:#89978d}
+.daily-edit-table{border-collapse:collapse;width:100%;table-layout:fixed;background:#e1f0df;font-size:12px}
+.daily-edit-table .row-number{width:35px}.daily-edit-table .customer-col{width:150px}.daily-edit-table .order-col{width:80px}.daily-edit-table .business-col{width:112px}.daily-edit-table .exchange-col{width:95px}.daily-edit-table .converted-col{width:120px}.daily-edit-table .row-actions{width:74px}
+.daily-edit-table th,.daily-edit-table td{border:1px solid #b9d2bf;padding:0;text-align:left;vertical-align:top}.daily-edit-table thead{position:sticky;top:0;z-index:2}.daily-edit-table thead th{font-weight:500;font-size:12px;padding:9px 8px;background:#cfe7cd;color:#254e34;white-space:nowrap}.daily-edit-table .row-index{background:#f0f4ef;color:#8a9a8e;width:35px;text-align:center;font-size:10px;font-weight:400;padding:9px 3px}.daily-edit-table td{height:36px}
+.daily-cell{display:block;width:100%;min-width:0;margin:0;border:0;border-radius:0;background:transparent;box-sizing:border-box;color:#274934;outline:none;padding:9px 8px;font-size:12px;line-height:18px;font-family:"Microsoft YaHei",sans-serif;appearance:textfield;-moz-appearance:textfield}
+.daily-cell[type=number]{text-align:right;font-variant-numeric:tabular-nums}.daily-cell::-webkit-inner-spin-button{appearance:none}.daily-cell::placeholder{color:#96ad97;font-size:11px}.daily-cell:focus{outline:none;background:#f2fbef;box-shadow:inset 0 0 0 2px #24955d}.daily-cell.invalid{box-shadow:inset 0 0 0 2px #c85c63;background:#fff1ef}.daily-edit-table textarea{min-height:36px;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere}.daily-row-tools{text-align:center!important;white-space:nowrap;padding:4px 2px!important;vertical-align:middle!important}.daily-row-tools>button{border:0;background:transparent;padding:4px 5px;font-size:11px}.daily-row-tools .saved-row{color:#4d9970}.daily-row-tools .unsaved-row{color:#a37524}.daily-edit-table .has-draft>.row-index{color:#a37524;background:#fff5d9}
+.daily-add-row{width:100%;border:0;border-radius:0;background:#f4faf3;color:#4f9065;padding:10px;font-size:11px}.daily-add-row:hover{background:#e4f4e0}.daily-editor-note{font-size:10px;color:#7f9183;padding:10px 14px;line-height:1.8;background:#fcfefc}
+.workspace-bar .save-state{margin-left:8px;white-space:nowrap}
+@media(min-width:1101px){.canvas-viewport{height:calc(100vh - 292px)}}
+@media(min-width:1800px){.canvas-viewport{height:calc(100vh - 287px)}}
+@media(max-width:650px){.workspace-bar .save-state{max-width:none;font-size:10px;margin-left:0}}
+
+/* Compact monthly overview with a movable, view-only floating bubble. */
+.daily-table-surface{position:relative;isolation:isolate}
+.table-lock-watermark{display:none;position:absolute;inset:0;z-index:3;align-items:center;justify-content:center;pointer-events:none;user-select:none;overflow:hidden;color:#245b3a;opacity:.075}
+.editing-locked .table-lock-watermark{display:flex}
+.table-lock-watermark svg{display:block;width:106px;height:124px;max-height:80%;flex-shrink:0}
+.daily-editor-heading{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:12px}
+.daily-editor-heading>.control-group{min-width:0;gap:10px}
+.daily-editor-heading>[data-new-daily]{justify-self:end}
+.daily-editor-heading>.daily-edit-lock{justify-self:center;padding:6px 17px;border:1px solid #dfba64;border-radius:7px;background:#fff1cd;color:#80530a;font-weight:650;font-size:12px;box-shadow:0 2px 5px #a771141a;white-space:nowrap}
+.daily-editor-heading>.daily-edit-lock:hover{background:#ffe5a0;border-color:#cda34a}
+.daily-editor-heading>.daily-edit-lock.unlocked{background:#087e77;color:#fff;border-color:#079184;box-shadow:none}
+.daily-editor-heading>.daily-edit-lock.unlocked:hover{background:#066b65;border-color:#066b65}
+#editLock[hidden]{display:none!important}
+main{padding:10px 16px 0}.workspace-bar{margin-bottom:6px;gap:6px}.workspace-bar button,.workspace-bar select,.workspace-bar input{padding:5px 7px;font-size:11px}.workspace-bar #month{font-size:12px;max-width:135px}.workspace-bar #person{min-width:85px}.workspace-bar #prevMonth,.workspace-bar #nextMonth{font-size:17px;padding:4px 9px}.workspace-bar .save-state{font-size:10px}
+.safety-bar{display:flex;align-items:center;gap:9px;margin-bottom:7px;font-size:10px;color:#81918c}.safety-bar button{padding:4px 9px;font-size:10px}.safety-bar #editLock{background:#e9f3ed;color:#387b59;border-color:#caddcf}.safety-bar #editLock.unlocked{background:#fff4da;color:#a77114;border-color:#e6c883}.safety-bar #viewHistory{margin-left:auto}
+.canvas-toolbar{gap:6px}.canvas-toolbar button,.canvas-toolbar input,.canvas-toolbar select{font-size:11px;padding:5px 8px}.segmented{padding:2px}.segmented button{padding:6px 10px}.zoom-control button{padding:5px 8px}.canvas-caption{padding:5px 1px;font-size:10px}.canvas-grid{padding:12px;gap:12px}.canvas-grid.single{padding:8px}
+.daily-editor-heading{padding:7px 10px}.daily-editor-heading h2{font-size:14px}.daily-editor-heading button{padding:5px 8px;font-size:11px}.daily-totals{padding:7px 11px;gap:18px;font-size:10px}.daily-totals b{font-size:13px}.daily-editor-note{padding:5px 10px;font-size:9px}.daily-edit-table thead th{padding:6px 7px;font-size:11px}.daily-cell{padding:6px 7px;font-size:11px;line-height:17px}.daily-edit-table td{height:29px}.daily-edit-table textarea{min-height:29px}.daily-cell[readonly]{cursor:default}.daily-cell[readonly]:focus{background:transparent;box-shadow:inset 0 0 0 1px #8caf98}.daily-cell.editing-cell{background:#fffdf0;box-shadow:inset 0 0 0 2px #2b985f}
+#historyDialog{max-width:950px;width:94vw;max-height:85vh}#historyList{margin-top:12px}.history-entry{border:1px solid #e1e9e3;border-radius:6px;margin:7px 0;padding:9px;font-size:12px}.history-entry summary{cursor:pointer}.history-change{margin:9px 0;padding:9px;background:#f6f9f6;overflow-wrap:anywhere}.history-change>div{display:grid;grid-template-columns:90px 1fr 20px 1fr;gap:7px;margin-top:6px}.history-change del{color:#ad5261;text-decoration:none;white-space:pre-wrap}.history-change ins{color:#287349;text-decoration:none;white-space:pre-wrap}.history-change pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}#deleteDescription{margin:18px 0;line-height:1.8}.danger{color:#b23649;border-color:#dfb9bf}
+@media(max-width:650px){main{padding:8px 8px 0}.safety-bar #editHint{font-size:9px}.workspace-bar>.control-group:last-child button{padding:5px 6px;font-size:10px}.canvas-toolbar>.control-group{gap:4px}.daily-editor-heading{padding:6px 8px}}
+.canvas-bottom{padding:4px 2px;gap:4px 12px;line-height:15px;font-size:10px}
+footer{padding:0;margin:0;border:0}
+footer #exportPath{margin:0;font-size:10px;line-height:16px;overflow-wrap:anywhere}
+footer #exportPath:empty{display:none}
+.workspace-actions{gap:6px}.workspace-actions button{font-size:12px;padding:7px 9px}
+@media(min-width:1101px) and (max-width:1450px){.workspace-bar{gap:8px}.workspace-bar>.control-group:first-child{gap:5px}.workspace-bar .save-state{font-size:10px;margin-left:3px}.workspace-actions{gap:4px}.workspace-actions button{padding:7px;font-size:11px}}
+.monthly-summary{position:relative;grid-template-columns:minmax(128px,.95fr) repeat(3,minmax(105px,1fr)) minmax(166px,1.18fr) 48px;margin-bottom:12px;border-radius:9px}
+.monthly-summary .month-heading{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;grid-column:auto;border-bottom:0;padding:8px 12px;min-width:0}
+.monthly-summary .month-heading .eyebrow{display:none}.monthly-summary .month-heading h2{font-size:15px;line-height:21px;margin:0}.monthly-summary .summary-note{font-size:10px;line-height:14px;overflow-wrap:anywhere}
+.monthly-summary .metric{margin:8px 0;padding:1px 12px;display:block;grid-column:auto}
+.monthly-summary .metric>span{font-size:10px;gap:4px;line-height:15px}.monthly-summary .metric strong{font-size:19px;line-height:25px;margin-top:3px;letter-spacing:-.3px}
+.monthly-summary .commission-metric{margin:0;padding:8px 12px;display:block;grid-column:auto}.monthly-summary .commission-metric strong{font-size:21px}.monthly-summary .commission-metric small{font-size:9px;line-height:12px;margin-top:2px}.monthly-summary .text-button{font-size:9px;padding:0 1px}
+.summary-collapse{border:0;border-left:1px solid #e4ece8;border-radius:0;background:#f8fbf9;color:#689386;font-size:10px;padding:7px;align-self:stretch;white-space:normal;line-height:1.8}.summary-collapse:hover{background:#e8f5ef;color:#087e77}
+.monthly-summary[hidden],.summary-bubble[hidden]{display:none!important}
+.summary-bubble{position:fixed;z-index:12;left:calc(100vw - 98px);top:calc(100vh - 163px);width:78px;height:78px;border-radius:50%;border:1px solid #abd3c3;background:linear-gradient(145deg,#f8fffc,#dcefe6);box-shadow:0 4px 17px #2354412b;padding:9px 4px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;color:#087565;user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab;overflow:hidden}
+.summary-bubble:hover{background:#e4f5ec;border-color:#5fae91;box-shadow:0 5px 20px #23544138}.summary-bubble.dragging{cursor:grabbing;box-shadow:0 8px 24px #23544144;opacity:.93}.summary-bubble>span{font-size:10px;line-height:13px}.summary-bubble>strong{font-size:12px;font-weight:650;line-height:17px;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}.summary-bubble>small{font-size:8px;line-height:10px;color:#789c8b}
+@media(max-width:900px) and (min-width:651px){.monthly-summary{grid-template-columns:minmax(110px,.9fr) repeat(3,minmax(85px,1fr)) minmax(140px,1.15fr) 40px}.monthly-summary .metric{padding-left:8px;padding-right:8px}.monthly-summary .metric strong{font-size:16px}.monthly-summary .month-heading{padding-left:10px}.monthly-summary .month-heading h2{font-size:14px}.monthly-summary .commission-metric{padding:8px}.monthly-summary .commission-metric strong{font-size:18px}}
+@media(max-width:650px){.monthly-summary{grid-template-columns:1fr 1fr;margin-bottom:10px}.monthly-summary .month-heading{grid-column:1/-1;flex-direction:row;justify-content:flex-start;align-items:center;gap:10px;padding:8px 65px 8px 11px;border-bottom:1px solid #edf2ee}.monthly-summary .metric{margin:5px 0;padding:1px 11px}.monthly-summary .metric strong{font-size:17px;line-height:22px;margin-top:1px}.monthly-summary .commission-metric{margin:0;padding:6px 11px}.monthly-summary .commission-metric strong{font-size:19px}.monthly-summary .commission-metric small{font-size:8px;margin-top:0}.summary-collapse{position:absolute;right:0;top:0;width:53px;height:37px;padding:3px 5px;font-size:10px;white-space:nowrap}.summary-bubble{width:72px;height:72px;padding:7px 4px}.summary-bubble>strong{max-width:64px;font-size:11px}}
+.safety-bar #editLock{background:#fff1cd;color:#80530a;border-color:#dfba64}.safety-bar #editLock:hover{background:#ffe5a0;border-color:#cda34a}.safety-bar #editLock.unlocked{background:#087e77;color:#fff;border-color:#079184}.safety-bar #editLock.unlocked:hover{background:#066b65;border-color:#066b65}
+.editing-locked .daily-cell,.editing-locked .edit-cell{caret-color:transparent;cursor:default;outline:none!important;box-shadow:none!important;opacity:1;-webkit-text-fill-color:currentColor}.editing-locked textarea.daily-cell{resize:none}.editing-locked .daily-cell:focus,.editing-locked .edit-cell:focus{background:transparent;outline:none!important;box-shadow:none!important}
+</style></head>
+<body>
+<main>
+  <div class="workspace-bar">
+    <div class="control-group"><select id="person" aria-label="人员"></select><button id="addPerson" title="新增人员">＋ 人员</button><span class="divider"></span><button id="prevMonth" aria-label="上个月">‹</button><input id="month" type="month" aria-label="月份"><button id="nextMonth" aria-label="下个月">›</button><span class="save-state" id="status" role="status">正在连接本机…</span></div>
+    <div class="control-group workspace-actions"><button id="sample" title="请从本地工作台备份后使用恢复导入">历史导入说明</button><button id="openOutput">打开 Excel 文件夹</button><button id="rates">提成设置</button><button id="backup" title="自动保留保存前快照，建议定期备份到其他磁盘">备份</button><button id="restore">恢复</button><button id="export">导出 Excel</button><button class="primary" id="newRecord">＋ 记一笔</button></div>
+  </div>
+  <div class="safety-bar"><button id="editLock" aria-pressed="true">已上锁 · 点击解锁</button><span id="editHint">只读浏览，解锁后双击单元格才能修改</span><button id="viewHistory">修改历史</button></div>
+  <div id="issues"></div>
+  <section class="monthly-summary" id="monthlySummary" aria-label="月度汇总">
+    <div class="month-heading"><span class="eyebrow">MONTHLY OVERVIEW</span><h2 id="monthTitle">本月概览</h2><span id="monthCount" class="summary-note"></span></div>
+    <div class="metric"><span>纽进总额</span><strong id="incoming">0.00</strong></div>
+    <div class="metric"><span>纽出总额</span><strong id="outgoing">0.00</strong></div>
+    <div class="metric"><span>本月总金额</span><strong id="total">0.00</strong></div>
+    <div class="metric commission-metric"><span>本月提成 <button class="text-button" id="rateShortcut" title="设置提成比例">设置比例 ↗</button></span><strong id="commission">待设置</strong><small id="rateNote"></small></div>
+    <button class="summary-collapse" id="collapseSummary" aria-label="将月度汇总折叠为可移动泡泡" aria-controls="monthlySummary" aria-expanded="true" title="折叠为可拖动泡泡">收起 ↗</button>
+  </section>
+  <div class="canvas-toolbar">
+    <div class="control-group"><div class="segmented" role="group" aria-label="显示方式"><button id="monthView" aria-pressed="true">整月画布</button><button id="dayView" aria-pressed="false">单日表格</button></div><input id="selectedDay" type="date" aria-label="查看日期"><button id="today">今天</button><button id="locate">定位日期</button></div>
+    <div class="control-group view-options"><label class="checkbox-label"><input id="hideEmpty" type="checkbox">隐藏无记录日期</label><select id="columns" aria-label="每行天数"><option value="3">每行 3 天</option><option value="5" selected>每行 5 天</option><option value="7">每行 7 天</option></select><div class="zoom-control"><button id="zoomOut" aria-label="缩小画布">−</button><button id="zoomReset" title="恢复100%">100%</button><button id="zoomIn" aria-label="放大画布">＋</button></div></div>
+  </div>
+  <div class="canvas-caption"><span id="canvasCaption">每一天一张小表格，点击后展开编辑。</span><span>整月保留缩略样式 · 点击日期展开每日编辑</span></div>
+  <div class="canvas-viewport" id="viewport" tabindex="0" aria-label="提成表格画布"><div class="canvas-grid" id="canvas"></div></div>
+  <div class="canvas-bottom"><span id="boardStats"></span><span id="roundingNote"></span><span id="localHint" title="数据仅保存于当前浏览器，清理网站数据会丢失。请定期下载JSON备份。">仅当前浏览器 · 请定期备份</span></div>
+  <footer><p id="exportPath" role="status"></p></footer>
+</main>
+<button class="summary-bubble" id="summaryBubble" hidden aria-label="展开月度汇总，可拖动移动" aria-controls="monthlySummary" aria-expanded="false" title="拖动移动，点击展开月度汇总；方向键也可移动"><span>月汇总</span><strong id="bubbleCommission">待设置</strong><small>点击展开</small></button>
+<dialog id="entryDialog">
+  <div class="dialog-heading"><div><span class="eyebrow">NEW RECORD</span><h2>记一笔</h2></div><button id="closeEntry" aria-label="关闭录入">×</button></div>
+  <form id="entry"><label for="date">业务日期</label><input id="date" type="date" required><div class="form-columns"><div><label for="order">单号</label><input id="order" required maxlength="80" placeholder="如 102" autocomplete="off"></div><div><label for="kind">业务类型</label><select id="kind"><option>纽进</option><option>纽出</option></select></div></div><label for="amount">金额</label><input id="amount" type="number" min=".01" max="9999999999.99" step=".01" required placeholder="0.00"><p class="muted">同一人员、同一天的单号不能重复；金额和提成自动计算。</p><div class="dialog-actions"><button type="submit" class="primary" id="submit">保存并继续</button><button type="button" id="saveClose">保存并关闭</button></div></form>
+</dialog>
+<dialog id="rateDialog"><div class="dialog-heading"><h2>提成比例</h2><button id="closeRate" aria-label="关闭比例设置">×</button></div><p class="muted">按“纽进／纽出”分别乘固定比例，适用于此人员所有月份；未设置时不显示推算提成。</p><form id="rateForm"><div class="form-columns"><div><label for="rateIn">纽进比例（%）</label><input id="rateIn" type="number" min="0" max="100" step=".0001" placeholder="未设置"></div><div><label for="rateOut">纽出比例（%）</label><input id="rateOut" type="number" min="0" max="100" step=".0001" placeholder="未设置"></div></div><p class="rate-explanation">日提成按当日分类总额计算，月提成按整月分类总额计算；分类分别四舍五入到分。因此月提成与每日提成之和可能有几分钱差异，画布底部会明确显示。</p><button type="submit" class="primary">保存比例</button></form></dialog>
+<input type="file" id="file" accept=".json" hidden><div id="toast" role="status" aria-live="polite"></div>
+<dialog id="historyDialog"><div class="dialog-heading"><h2>修改历史</h2><button id="closeHistory" aria-label="关闭修改历史">×</button></div><p class="muted">最近200次保存；新记录显示修改前后值，较早记录由保存前快照推算。不自动回滚数据。</p><div id="historyList"></div></dialog>
+<dialog id="deleteDialog"><h2>确认删除这笔记录？</h2><p id="deleteDescription"></p><p class="muted">删除将影响每日、每月金额和提成；操作会记入修改历史并保留保存前快照。</p><div class="dialog-actions"><button id="cancelDelete" autofocus>取消，不删除</button><button id="confirmDelete" class="danger">确认删除</button></div></dialog>
+<script type="module">function amountCents(value) {
+  const [whole, fraction = ''] = String(value).split('.');
+  return Number(whole) * 100 + Number(fraction.padEnd(2, '0').slice(0, 2));
+}
+function commissionPart(amount, rate) {
+  const [whole, fraction = ''] = Number(rate).toFixed(4).split('.');
+  const units = BigInt(whole) * 10000n + BigInt(fraction);
+  return Number((BigInt(amount) * units + 500000n) / 1000000n);
+}
+function totals(records, rates = {}) {
+  const result = {incoming: 0, outgoing: 0, count: records.length, commission: null};
+  for (const row of records) result[row.kind === '纽进' ? 'incoming' : 'outgoing'] += amountCents(row.amount);
+  result.total = result.incoming + result.outgoing;
+  if (rates.纽进 !== undefined && rates.纽出 !== undefined)
+    result.commission = commissionPart(result.incoming, rates.纽进) + commissionPart(result.outgoing, rates.纽出);
+  return result;
+}
+function monthDays(month) {
+  if (!/^\d{4}-\d{2}$/.test(month)) return [];
+  const [year, m] = month.split('-').map(Number);
+  if (m < 1 || m > 12) return [];
+  const length = new Date(Date.UTC(year, m, 0)).getUTCDate();
+  return Array.from({length}, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
+}
+function dailyTotals(records, rates) {
+  const groups = new Map();
+  for (const row of records) {
+    if (!groups.has(row.date)) groups.set(row.date, []);
+    groups.get(row.date).push(row);
+  }
+  return new Map([...groups].map(([day, rows]) => [day, totals(rows, rates)]));
+}
+function dailyValues(row = {}) {
+  return {
+    customerName: String(row.customerName ?? ''),
+    order: String(row.order ?? ''),
+    outgoing: row.kind === '纽出' ? String(row.amount ?? '') : '',
+    incoming: row.kind === '纽进' ? String(row.amount ?? '') : '',
+    exchangeRate: String(row.exchangeRate ?? ''),
+    convertedAmount: String(row.convertedAmount ?? ''),
+    reportText: String(row.reportText ?? ''),
+  };
+}
+function dailyRecord(values, base) {
+  const v = Object.fromEntries(Object.entries(values).map(([k,value]) => [k,k==='reportText'?String(value):String(value).trim()]));
+  if (!v.order || v.order.length > 80) throw Error('请填写单号（最多80字）');
+  if (v.outgoing && v.incoming) throw Error('一行只能填写“纽出”或“纽进”其中一列，请先清空另一列');
+  const amount = v.outgoing || v.incoming;
+  if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0 || Number(amount) > 9999999999.99)
+    throw Error('请在纽出或纽进中填写大于0的金额，最多两位小数');
+  if (v.customerName.length > 120) throw Error('名字最多120字');
+  if (v.exchangeRate && (!/^\d+(\.\d{1,8})?$/.test(v.exchangeRate) || Number(v.exchangeRate) <= 0 || Number(v.exchangeRate) > 9999999999))
+    throw Error('汇率须大于0，最多八位小数；也可以留空');
+  if (v.convertedAmount && (!/^\d+(\.\d{1,2})?$/.test(v.convertedAmount) || Number(v.convertedAmount) > 9999999999.99))
+    throw Error('金额须为非负数字，最多两位小数；也可以留空');
+  if (v.reportText.length > 6000) throw Error('生成报单模式最多6000字');
+  return {...base, order:v.order, kind:v.outgoing ? '纽出' : '纽进', amount,
+    customerName:v.customerName, exchangeRate:v.exchangeRate, convertedAmount:v.convertedAmount, reportText:v.reportText};
+}
+
+// View-only widget. This module never reads or writes financial records.
+let summaryCollapsed = false, summaryPosition = null, summaryDrag = null, summaryIgnoreClickUntil = 0, canvasFitFrame = 0;
+const summaryStorageKey = 'commission-summary-ui-v1';
+function saveSummaryPreferences() {
+  try {localStorage.setItem(summaryStorageKey, JSON.stringify({collapsed:summaryCollapsed, ...summaryPosition}));} catch {}
+}
+function positionSummaryBubble(x, y) {
+  const bubble = $('summaryBubble');
+  const width = bubble.offsetWidth || 78, height = bubble.offsetHeight || 78, margin = 8;
+  const maxX = Math.max(margin, window.innerWidth - width - margin);
+  const maxY = Math.max(margin, window.innerHeight - height - margin);
+  summaryPosition = {
+    x:Math.round(Math.max(margin, Math.min(maxX, Number.isFinite(x) ? x : maxX - 12))),
+    y:Math.round(Math.max(margin, Math.min(maxY, Number.isFinite(y) ? y : maxY - 65)))
+  };
+  bubble.style.left = summaryPosition.x + 'px';
+  bubble.style.top = summaryPosition.y + 'px';
+}
+function fitCanvasSpace() {
+  cancelAnimationFrame(canvasFitFrame);
+  canvasFitFrame = requestAnimationFrame(() => {
+    const viewport = $('viewport');
+    const top = viewport.getBoundingClientRect().top + window.scrollY;
+    const bottom = document.querySelector('.canvas-bottom').getBoundingClientRect().height;
+    const footer = document.querySelector('footer').getBoundingClientRect().height;
+    viewport.style.minHeight = '280px';
+    viewport.style.height = Math.max(280, window.innerHeight - top - bottom - footer - 4) + 'px';
+  });
+}
+function syncSummaryValues() {
+  const value = $('commission').textContent, monthLabel = $('monthTitle').textContent;
+  $('bubbleCommission').textContent = value;
+  $('summaryBubble').setAttribute('aria-label', `展开${monthLabel}月度汇总，本月提成${value}。可拖动，或用方向键移动位置`);
+  $('summaryBubble').title = `${monthLabel} · 本月提成 ${value}\n拖动移动，点击展开；方向键移动，Home恢复默认位置`;
+  fitCanvasSpace();
+}
+function setSummaryCollapsed(collapsed, focus = false) {
+  summaryCollapsed = !!collapsed;
+  $('monthlySummary').hidden = summaryCollapsed;
+  $('summaryBubble').hidden = !summaryCollapsed;
+  $('collapseSummary').setAttribute('aria-expanded',String(!summaryCollapsed));
+  document.body.classList.toggle('summary-collapsed',summaryCollapsed);
+  if (summaryCollapsed) {
+    positionSummaryBubble(summaryPosition?.x,summaryPosition?.y);
+    if (focus) $('summaryBubble').focus({preventScroll:true});
+  } else if (focus) {
+    $('collapseSummary').focus({preventScroll:true});
+    $('monthlySummary').scrollIntoView({block:'nearest',behavior:'smooth'});
+  }
+  saveSummaryPreferences(); fitCanvasSpace();
+}
+function setupSummaryWidget() {
+  let prefs = {};
+  try {prefs = JSON.parse(localStorage.getItem(summaryStorageKey) || '{}') || {};} catch {}
+  if (Number.isFinite(prefs.x) && Number.isFinite(prefs.y)) summaryPosition = {x:prefs.x,y:prefs.y};
+  setSummaryCollapsed(prefs.collapsed === true);
+  const bubble = $('summaryBubble');
+  $('collapseSummary').onclick = () => setSummaryCollapsed(true,true);
+  bubble.onclick = event => {
+    // Dragging can generate a trailing click. A keyboard-generated click remains usable.
+    if (event.detail !== 0 && performance.now() < summaryIgnoreClickUntil) return;
+    setSummaryCollapsed(false,true);
+  };
+  bubble.addEventListener('pointerdown',event => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    const rect = bubble.getBoundingClientRect();
+    summaryDrag = {id:event.pointerId,startX:event.clientX,startY:event.clientY,x:rect.left,y:rect.top,moved:false};
+    bubble.setPointerCapture(event.pointerId);
+  });
+  bubble.addEventListener('pointermove',event => {
+    if (!summaryDrag || summaryDrag.id !== event.pointerId) return;
+    const dx = event.clientX - summaryDrag.startX, dy = event.clientY - summaryDrag.startY;
+    if (Math.hypot(dx,dy) > 5) summaryDrag.moved = true;
+    if (summaryDrag.moved) {
+      bubble.classList.add('dragging');
+      positionSummaryBubble(summaryDrag.x + dx, summaryDrag.y + dy);
+    }
+  });
+  const finishDrag = event => {
+    if (!summaryDrag || summaryDrag.id !== event.pointerId) return;
+    if (summaryDrag.moved) summaryIgnoreClickUntil = performance.now() + 500;
+    summaryDrag = null; bubble.classList.remove('dragging');
+    if (bubble.hasPointerCapture(event.pointerId)) bubble.releasePointerCapture(event.pointerId);
+    saveSummaryPreferences();
+  };
+  bubble.addEventListener('pointerup',finishDrag);
+  bubble.addEventListener('pointercancel',finishDrag);
+  bubble.addEventListener('lostpointercapture',event => {
+    if (summaryDrag?.id === event.pointerId) {
+      if(summaryDrag.moved) summaryIgnoreClickUntil = performance.now() + 500;
+      summaryDrag = null; bubble.classList.remove('dragging'); saveSummaryPreferences();
+    }
+  });
+  bubble.addEventListener('keydown',event => {
+    const step = event.shiftKey ? 30 : 10, moves = {ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]};
+    if (event.key === 'Home') {event.preventDefault();positionSummaryBubble();saveSummaryPreferences();return;}
+    if (!moves[event.key]) return;
+    event.preventDefault();
+    const [dx,dy] = moves[event.key];
+    positionSummaryBubble(summaryPosition.x + dx,summaryPosition.y + dy); saveSummaryPreferences();
+  });
+  window.addEventListener('resize',() => {
+    if (summaryCollapsed) {positionSummaryBubble(summaryPosition?.x,summaryPosition?.y);saveSummaryPreferences();}
+    fitCanvasSpace();
+  });
+  if (typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver(fitCanvasSpace);
+    for (const selector of ['.workspace-bar','.safety-bar','#monthlySummary','.canvas-toolbar','.canvas-caption','#issues','.canvas-bottom','footer'])
+      observer.observe(document.querySelector(selector));
+  }
+}
+
+let editSession = '', editLocked = true, deleteTarget = null;
+function requireEditing() {if(editLocked)throw Error('当前已上锁，请先点击“解锁编辑”；解锁后双击单元格修改');}
+function updateSafety() {
+  document.body.classList.toggle('editing-locked',editLocked);
+  $('editLock').textContent=editLocked?'已上锁 · 点击解锁':'已解锁 · 点击上锁';
+  $('editLock').setAttribute('aria-pressed',String(editLocked));
+  $('editLock').classList.toggle('unlocked',!editLocked);
+  const dailyLock=$('dailyEditLock');
+  $('editLock').hidden=!!dailyLock;
+  if(dailyLock){
+    dailyLock.textContent=editLocked?'🔒 已上锁 · 点击解锁':'🔓 已解锁 · 点击上锁';
+    dailyLock.setAttribute('aria-pressed',String(editLocked));
+    dailyLock.classList.toggle('unlocked',!editLocked);
+    dailyLock.disabled=pending>0;
+    dailyLock.onclick=()=>{if(!pending)$('editLock').click();};
+  }
+  $('editHint').textContent=editLocked?'只读浏览，解锁后双击单元格才能修改':'双击单元格编辑，离开或Enter保存；刷新自动上锁';
+  for(const input of document.querySelectorAll('.daily-cell,.edit-cell')) {
+    if(editLocked&&document.activeElement===input)input.blur();
+    input.disabled=editLocked;
+    input.tabIndex=editLocked?-1:0;
+    input.readOnly=true;input.classList.remove('editing-cell');
+    input.title=editLocked?'已上锁，请先解锁':'双击编辑此格';
+  }
+  for(const button of document.querySelectorAll('[data-new-daily],[data-add],[data-save-daily],[data-delete],[data-discard-daily],[data-switch],#newRecord,#addPerson,#sample,#restore,#rates,#rateShortcut'))
+    button.disabled=editLocked||pending>0;
+  fitCanvasSpace();
+}
+function requestDelete(row) {
+  requireEditing();deleteTarget=row.id;
+  $('deleteDescription').textContent=`${row.date} · ${row.person} · 单号 ${row.order} · ${row.customerName||'未填写名字'} · ${row.kind} ${money(amountCents(row.amount))}`;
+  $('deleteDialog').showModal();$('cancelDelete').focus();
+}
+function setupSafety() {
+  $('editLock').onclick=run(async()=>{
+    if(pending)throw Error('正在保存，请完成后再上锁');
+    if(editLocked){
+      const r=await api('edit-lock',{unlock:true});editSession=r.editSession;editLocked=false;
+    }else{
+      if([...dailyDrafts.values()].some(meaningfulDraft))throw Error('存在未保存草稿，请先保存，或用Esc还原后再上锁');
+      await api('edit-lock',{editSession});editSession='';editLocked=true;
+    }
+    updateSafety();
+  });
+  $('canvas').addEventListener('dblclick',event=>{
+    const input=event.target.closest('.daily-cell,.edit-cell');if(!input)return;
+    if(editLocked){toast('当前已上锁，请先点击“解锁”按钮');return;}
+    input.readOnly=false;input.classList.add('editing-cell');input.focus();input.select();
+  });
+  $('canvas').addEventListener('focusout',event=>{
+    if(event.target.matches('.daily-cell,.edit-cell')){
+      event.target.readOnly=true;event.target.classList.remove('editing-cell');
+    }
+  });
+  $('cancelDelete').onclick=()=>{$('deleteDialog').close();deleteTarget=null;};
+  $('confirmDelete').onclick=run(async()=>{
+    requireEditing();const id=deleteTarget;if(!id)return;
+    $('confirmDelete').disabled=true;
+    try{
+      await mutate(s=>{s.records=s.records.filter(r=>r.id!==id);},()=>dailyDrafts.delete(id));
+      $('deleteDialog').close();deleteTarget=null;toast('已删除，操作已记录到修改历史');
+    }finally{$('confirmDelete').disabled=false;}
+  });
+  $('closeHistory').onclick=()=>$('historyDialog').close();
+  $('viewHistory').onclick=run(async()=>{
+    $('historyList').textContent='正在读取本机历史…';$('historyDialog').showModal();
+    const result=await api('history',{});
+    const labels={customerName:'名字',order:'单号',amount:'业务金额',kind:'类型',date:'日期',person:'提成人员',exchangeRate:'汇率',convertedAmount:'金额',reportText:'报单内容'};
+    const display=v=>v===undefined||v===null?'（空）':typeof v==='object'?JSON.stringify(v):String(v);
+    $('historyList').innerHTML=result.entries.length?result.entries.map(entry=>`<details class="history-entry"><summary>${esc(entry.time)} · 第${entry.revision}次 · ${entry.changes.length}项 · ${esc(entry.source)}</summary>${entry.changes.map(change=>{
+      const row=change.after||change.before;
+      const title=row?.order?`${change.action} · ${row.date} · ${row.person} · 单号 ${row.order}`:change.action;
+      const a=change.before,b=change.after;
+      const fields=a&&b&&!Array.isArray(a)&&typeof a==='object'?Object.keys({...a,...b}).filter(k=>k!=='id'&&JSON.stringify(a[k]??'')!==JSON.stringify(b[k]??'')):[];
+      return `<div class="history-change"><b>${esc(title)}</b>${fields.length?fields.map(k=>`<div><span>${esc(labels[k]||k)}</span><del>${esc(display(a[k]))}</del> → <ins>${esc(display(b[k]))}</ins></div>`).join(''):`<pre>${esc(display(b??a))}</pre>`}</div>`;
+    }).join('')}</details>`).join(''):'暂无历史记录。之后的修改将自动记录。';
+  });
+}
+
+const $ = id => document.getElementById(id);
+const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = value => (value / 100).toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2});
+const localDate = () => {const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+let state, revision, token, mode = 'month', zoom = 100, pending = 0, exportBusy = false, saveQueue = Promise.resolve(), toastTimer;
+const dailyDrafts = new Map();
+const person = () => $('person').value, month = () => $('month').value, selectedDay = () => $('selectedDay').value;
+const rates = () => state.rates[person()] || {};
+const monthly = () => state.records.filter(r => r.person === person() && r.date.startsWith(month()));
+const commissionLabel = t => t.commission === null ? '待设置' : money(t.commission);
+function toast(message) {
+  clearTimeout(toastTimer); $('toast').textContent = message; $('toast').style.display = 'block';
+  toastTimer = setTimeout(() => $('toast').style.display = 'none', 6000);
+}
+function run(fn) {return async event => {try {await fn(event);} catch (error) {toast(error.message);}};}
+async function api(path, body) { return browserApi(path,body);
+/*
+  const response = await fetch('/api/' + path, {method:'POST', headers:{'Content-Type':'application/json','X-Workbench-Token':token,'X-Edit-Session':editSession}, body:JSON.stringify(body)});
+  const result = await response.json();
+  if (!response.ok) throw Error(result.error || '本地操作失败');
+  return result;
+}
+*/ }
+function setBusy() {
+  for (const id of ['person','month','prevMonth','nextMonth','rates','rateShortcut','sample','restore','export','addPerson','submit','saveClose'])
+    $(id).disabled = pending > 0 || exportBusy;
+}
+function mutate(change, afterSave) {
+  pending++; setBusy(); $('status').className = 'save-state pending'; $('status').textContent = '● 正在保存…';
+  const job = saveQueue.then(async () => {
+    const next = structuredClone(state); change(next);
+    requireEditing();
+    const saved = await api('save', {state:next, revision});
+    state = next; revision = saved.revision;
+    afterSave?.();
+    render();
+  });
+  saveQueue = job.catch(() => {});
+  return job.then(() => {
+    $('status').className = 'save-state'; $('status').textContent = '● 已保存到当前浏览器';
+  }, error => {
+    $('status').className = 'save-state error'; $('status').textContent = '保存失败，请检查提示';
+    throw error;
+  }).finally(() => {pending--; setBusy();updateSafety();});
+}
+function storeView() {
+  try {localStorage.setItem('commission-canvas-view-v1', JSON.stringify({mode, zoom, columns:$('columns').value, hideEmpty:$('hideEmpty').checked, month:month(), day:selectedDay(), person:person()}));} catch {}
+}
+function syncView() {
+  $('monthView').setAttribute('aria-pressed', String(mode === 'month'));
+  $('dayView').setAttribute('aria-pressed', String(mode === 'day'));
+  $('columns').disabled = mode === 'day';
+  $('hideEmpty').disabled = mode === 'day';
+  $('zoomReset').textContent = `${zoom}%`;
+  $('canvas').style.setProperty('--columns', $('columns').value);
+  $('canvas').style.zoom = mode === 'day' ? 1 : zoom / 100;
+  $('canvas').className = 'canvas-grid' + (mode === 'day' ? ' single' : '');
+  $('zoomOut').disabled = mode === 'day' || zoom <= 50; $('zoomIn').disabled = mode === 'day' || zoom >= 140;
+  $('zoomReset').disabled = mode === 'day';
+  if (mode === 'day') $('zoomReset').textContent = '100%';
+  storeView();
+}
+function dailySheet(day, records) {
+  if (mode === 'day') return expandedDailySheet(day, records);
+  const t = totals(records, rates()), isSelected = day === selectedDay(), weekday = ['周日','周一','周二','周三','周四','周五','周六'][new Date(day + 'T12:00:00Z').getUTCDay()];
+  const today = day === localDate();
+  return `<article class="day-sheet${isSelected?' selected':''}${records.length?'':' empty-day'}" id="sheet-${day}" data-day="${day}" aria-label="${day}提成表">
+    <div class="sheet-header"><button class="date-button" data-open-day="${day}" title="展开单日编辑">${Number(day.slice(5,7))}月${Number(day.slice(8))}日 <span>${weekday}</span>${today?'<span class="date-mark">今天</span>':''}</button><span class="sheet-count">${records.length} 单 <span class="expand-hint">展开 ↗</span></span></div>
+    <div class="sheet-summary"><div><span>纽进</span><b data-total="incoming">${money(t.incoming)}</b></div><div><span>纽出</span><b data-total="outgoing">${money(t.outgoing)}</b></div><div><span>总金额</span><b data-total="total">${money(t.total)}</b></div><div class="day-commission"><span>当日提成</span><b data-total="commission">${commissionLabel(t)}</b></div></div>
+    ${records.length ? `<table class="day-table preview-table"><colgroup><col><col><col></colgroup><thead><tr><th>单号</th><th>纽进</th><th>纽出</th></tr></thead><tbody>${records.map(row => `<tr data-record-row="${esc(row.id)}">
+      <td>${esc(row.order)}</td><td>${row.kind==='纽进'?money(amountCents(row.amount)):'—'}</td><td>${row.kind==='纽出'?money(amountCents(row.amount)):'—'}</td></tr>`).join('')}</tbody></table><button class="sheet-add" data-open-day="${day}">展开查看 / 编辑 ↗</button>` : `<div class="sheet-empty"><span>暂无记录 · 提成 ${commissionLabel(t)}</span><button data-add="${day}">＋ 录入</button></div>`}
+  </article>`;
+}
+const dailyFields = [
+  ['customerName','名字','text',120],['order','单号','text',80],
+  ['outgoing','纽出','number'],['incoming','纽进','number'],
+  ['exchangeRate','汇率','number'],['convertedAmount','金额','number'],['reportText','生成报单模式','textarea',6000]
+];
+function meaningfulDraft(draft) {return Object.values(draft.values).some(value => String(value).trim());}
+function createDailyDraft(day) {
+  const id = crypto.randomUUID();
+  dailyDrafts.set(id,{id,person:person(),date:day,values:dailyValues(),version:0,isNew:true});
+  return id;
+}
+function expandedDailySheet(day, records) {
+  let additions=[...dailyDrafts.values()].filter(d => d.isNew && d.person===person() && d.date===day && !records.some(r=>r.id===d.id));
+  if (!records.length && !additions.length) {createDailyDraft(day); additions=[...dailyDrafts.values()].filter(d=>d.isNew&&d.person===person()&&d.date===day);}
+  const rows=[...records,...additions.map(d=>({id:d.id,date:d.date,person:d.person}))], t=totals(records,rates());
+  return `<article class="daily-editor" id="sheet-${day}" data-day="${day}" aria-label="${day}每日编辑">
+    <div class="daily-editor-heading"><div class="control-group"><button class="text-button" data-return-month>‹ 返回整月缩略图</button><h2>${day} 每日编辑</h2><span class="muted">${records.length} 单已保存</span></div><button id="dailyEditLock" class="daily-edit-lock" aria-pressed="true">已上锁 · 点击解锁</button><button data-new-daily="${day}" class="primary">＋ 添加一行</button></div>
+    <div class="daily-totals"><span>纽出 <b data-total="outgoing">${money(t.outgoing)}</b></span><span>纽进 <b data-total="incoming">${money(t.incoming)}</b></span><span>总金额 <b data-total="total">${money(t.total)}</b></span><span class="daily-commission">当日提成 <b data-total="commission">${commissionLabel(t)}</b></span><span class="daily-save-hint">解锁后双击编辑 · 离开或Enter保存</span></div>
+    <div class="daily-table-surface"><span class="table-lock-watermark" aria-hidden="true"><svg viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M32 61V40a28 28 0 0 1 56 0v21" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><rect x="16" y="59" width="88" height="68" rx="13" stroke="currentColor" stroke-width="9"/><circle cx="60" cy="89" r="7" fill="currentColor"/><path d="M60 95v13" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg></span><table class="daily-edit-table" aria-label="每日编辑表格"><colgroup><col class="row-number"><col class="customer-col"><col class="order-col"><col class="business-col"><col class="business-col"><col class="exchange-col"><col class="converted-col"><col class="report-col"><col class="row-actions"></colgroup>
+    <thead><tr><th class="row-index">#</th>${dailyFields.map(([,label])=>`<th scope="col">${label}</th>`).join('')}<th scope="col">操作</th></tr></thead>
+    <tbody>${rows.map((row,i)=>{
+      const draft=dailyDrafts.get(row.id), values=draft?.values||dailyValues(row);
+      return `<tr data-daily-row="${esc(row.id)}" class="${draft&&meaningfulDraft(draft)?'has-draft':''}">
+        <th class="row-index" scope="row">${i+1}</th>${dailyFields.map(([field,label,type,max])=>{
+          const shared=`class="daily-cell" data-daily-record="${esc(row.id)}" data-daily-field="${field}" aria-label="第${i+1}行${label}"`;
+          return `<td>${type==='textarea'?`<textarea ${shared} rows="1" maxlength="${max}" placeholder="填写报单内容">${esc(values[field])}</textarea>`:`<input ${shared} type="${type}" value="${esc(values[field])}" ${max?`maxlength="${max}"`:''} ${type==='number'?`min="${field==='convertedAmount'?'0':field==='exchangeRate'?'.00000001':'.01'}" max="9999999999.99" step="${field==='exchangeRate'?'.00000001':'.01'}"`:''} placeholder="${field==='customerName'?'名字':field==='order'?'单号':''}">`}</td>`;
+        }).join('')}<td class="daily-row-tools"><button data-save-daily="${esc(row.id)}" title="${draft?'保存本行（当前未保存）':'已保存，可点击再次保存'}" aria-label="保存第${i+1}行" class="${draft&&meaningfulDraft(draft)?'unsaved-row':'saved-row'}">${draft&&meaningfulDraft(draft)?'保存':'✓'}</button><button class="remove-row" ${!state.records.some(r=>r.id===row.id)?`data-discard-daily="${esc(row.id)}"`:`data-delete="${esc(row.id)}"`} title="删除本行" aria-label="删除第${i+1}行">×</button></td></tr>`;
+    }).join('')}</tbody></table></div>
+    <button class="daily-add-row" data-new-daily="${day}">＋ 添加一行（不预留多余空白格）</button>
+    <div class="daily-editor-note">名字为客户名字，与顶部的提成人员分开保存。一行只填“纽出”或“纽进”其中一列。汇率、金额、生成报单模式暂按手工填写保存，不参与现有提成计算；换算规则确认后再自动计算。</div>
+  </article>`;
+}
+function addDailyRow(day) {
+  requireEditing();
+  const id=createDailyDraft(day); focusDay(day,true);
+  const input=[...$('canvas').querySelectorAll('.daily-cell')].find(el=>el.dataset.dailyRecord===id);
+  input?.focus();
+}
+async function commitDailyRow(id, explicit=false) {
+  const draft=dailyDrafts.get(id); if (!draft) return true;
+  const v={...draft.values}, version=draft.version;
+  if (!explicit && (!v.order.trim() || (!v.outgoing.trim() && !v.incoming.trim()))) return false;
+  const base=state.records.find(row=>row.id===id)||{id,person:draft.person,date:draft.date};
+  const row=dailyRecord(v,base);
+  await mutate(s=>{
+    const index=s.records.findIndex(r=>r.id===id);
+    if (index<0) s.records.push(row); else s.records[index]={...s.records[index],...row};
+  },()=>{if(dailyDrafts.get(id)?.version===version)dailyDrafts.delete(id);else if(dailyDrafts.has(id))dailyDrafts.get(id).isNew=false;});
+  return true;
+}
+function renderCanvas(records) {
+  const scrollLeft = $('viewport').scrollLeft, scrollTop = $('viewport').scrollTop;
+  const active = document.activeElement;
+  const dailyFocus=active?.matches('.daily-cell')?{id:active.dataset.dailyRecord,field:active.dataset.dailyField,start:active.selectionStart,end:active.selectionEnd}:null;
+  const focus = active?.matches('.edit-cell') ? {id:active.dataset.record,field:active.dataset.field} : null;
+  const drafts = [...$('canvas').querySelectorAll('.edit-cell')].filter(input => {
+    const row = state.records.find(r => r.id === input.dataset.record);
+    return row && input.value.trim() !== String(row[input.dataset.field]);
+  }).map(input => ({id:input.dataset.record,field:input.dataset.field,value:input.value,invalid:input.classList.contains('invalid')}));
+  const groups = new Map();
+  for (const row of records) {if (!groups.has(row.date)) groups.set(row.date, []); groups.get(row.date).push(row);}
+  const all = monthDays(month());
+  const days = mode === 'day' ? [selectedDay()] : all.filter(day => !$('hideEmpty').checked || groups.has(day) || day === selectedDay());
+  $('canvas').innerHTML = days.length ? days.map(day => dailySheet(day, (groups.get(day) || []).toSorted((a,b) => a.order.localeCompare(b.order, undefined, {numeric:true})))).join('')
+    : '<div class="board-empty">请先选择有效月份。<br>从“记一笔”开始录入，画布会自动生成对应日期表格。</div>';
+  syncView();
+  for(const textarea of $('canvas').querySelectorAll('.daily-cell[data-daily-field="reportText"]')){
+    textarea.style.height='auto';textarea.style.height=Math.max(36,Math.min(360,textarea.scrollHeight))+'px';
+  }
+  for (const input of $('canvas').querySelectorAll('.edit-cell')) {
+    const draft = drafts.find(d => d.id === input.dataset.record && d.field === input.dataset.field);
+    if (draft) {input.value = draft.value; input.classList.toggle('invalid',draft.invalid);}
+    if (focus?.id === input.dataset.record && focus?.field === input.dataset.field) input.focus({preventScroll:true});
+  }
+  if(dailyFocus){
+    const input=[...$('canvas').querySelectorAll('.daily-cell')].find(el=>el.dataset.dailyRecord===dailyFocus.id&&el.dataset.dailyField===dailyFocus.field);
+    input?.focus({preventScroll:true});
+    if(input && input.type!=='number' && dailyFocus.start!==null)input.setSelectionRange(dailyFocus.start,dailyFocus.end);
+  }
+  $('viewport').scrollLeft = scrollLeft; $('viewport').scrollTop = scrollTop;
+  updateSafety();
+  $('canvasCaption').textContent = mode === 'month' ? `${month().replace('-','年')}月 · 保持缩略样式，点击任意一天展开编辑。` : `${selectedDay()} · 按参考表格录入；上方仍显示整月汇总。`;
+  const daily = dailyTotals(records, rates());
+  let dailyCommission = 0;
+  for (const t of daily.values()) dailyCommission += t.commission || 0;
+  const monthlyResult = totals(records, rates());
+  $('boardStats').textContent = mode === 'month' ? `共 ${all.length} 天 · ${groups.size} 天有记录 · 当前显示 ${days.length} 天` : `当前 ${selectedDay()} · ${groups.get(selectedDay())?.length || 0} 单`;
+  $('roundingNote').textContent = monthlyResult.commission === null ? '设置比例后，同时显示日提成和月提成。'
+    : `每日提成之和 ${money(dailyCommission)} ｜ 按月提成 ${money(monthlyResult.commission)} ｜ 舍入差 ${money(monthlyResult.commission - dailyCommission)}`;
+}
+function render() {
+  const selected = person();
+  $('person').innerHTML = state.people.map(p => `<option>${esc(p)}</option>`).join('');
+  if (state.people.includes(selected)) $('person').value = selected;
+  const records = monthly(), t = totals(records, rates());
+  $('monthTitle').textContent = month().replace('-', '年') + '月';
+  $('monthCount').textContent = `${person()} · ${t.count} 单`;
+  $('incoming').textContent = money(t.incoming); $('outgoing').textContent = money(t.outgoing);
+  $('total').textContent = money(t.total); $('commission').textContent = commissionLabel(t);
+  const r = rates();
+  $('rateNote').textContent = r.纽进 === undefined || r.纽出 === undefined ? '比例尚未完整设置' : `纽进 ${r.纽进}% · 纽出 ${r.纽出}%`;
+  syncSummaryValues();
+  $('issues').innerHTML = state.issues.length ? `<div class="warn"><b>历史表有 ${state.issues.length} 项待核对，核对前不能导出。</b><details><summary>展开核对事项</summary>${state.issues.map(esc).join('<br>')}<br><button id="confirmIssues">已逐项核对，按当前明细生成</button></details></div>` : '';
+  if ($('confirmIssues')) $('confirmIssues').onclick = run(async () => {
+    if (confirm('确认已逐项核对？软件将按当前明细重新计算汇总，不修改原始附件。')) await mutate(s => {s.issues = [];});
+  });
+  renderCanvas(records);
+}
+function focusDay(day, changeMode = false) {
+  if (!day || !monthDays(day.slice(0,7)).includes(day)) return;
+  const previousMonth = month();
+  $('month').value = day.slice(0,7); $('selectedDay').value = day;
+  if (changeMode) mode = 'day';
+  render();
+  if (mode === 'month') {
+    const sheet = document.getElementById('sheet-' + day);
+    if (sheet) {
+      $('viewport').scrollLeft = Math.max(0, sheet.offsetLeft * (zoom/100) - 25);
+      $('viewport').scrollTop = Math.max(0, sheet.offsetTop * (zoom/100) - 25);
+    }
+  } else if (previousMonth !== month()) {$('viewport').scrollTop = 0; $('viewport').scrollLeft = 0;}
+}
+function changeMonth(value) {
+  if (!monthDays(value).length) {toast('请选择有效月份'); return;}
+  const oldDay = Number(selectedDay().slice(8)) || 1, days = monthDays(value);
+  $('month').value = value; $('selectedDay').value = days[Math.min(oldDay, days.length)-1];
+  render(); $('viewport').scrollTop = 0; $('viewport').scrollLeft = 0;
+}
+function openEntry(day = selectedDay()) {
+  $('entry').reset(); $('date').value = day; $('kind').value = '纽进';
+  $('entryDialog').showModal(); $('order').focus();
+}
+function closeEntry() {
+  if (pending) {toast('正在保存，请稍候'); return;}
+  if (($('order').value.trim() || $('amount').value) && !confirm('关闭将放弃尚未保存的这笔录入，继续？')) return;
+  $('entryDialog').close();
+}
+async function submitEntry(closeAfter) {
+  if (pending || !$('entry').reportValidity()) return;
+  const row = {id:crypto.randomUUID(), person:person(), date:$('date').value, order:$('order').value.trim(), kind:$('kind').value, amount:$('amount').value};
+  if (!row.date.startsWith(month())) throw Error('日期不在当前月份，请先切换月份再录入');
+  await mutate(s => {s.records.push(row);});
+  $('selectedDay').value = row.date; $('order').value = ''; $('amount').value = '';
+  render();
+  if (closeAfter) {$('entryDialog').close(); focusDay(row.date);} else $('order').focus();
+  toast('已保存，日提成和月提成已更新');
+}
+function inlineFocus(id, field, next = false) {
+  const inputs = [...$('canvas').querySelectorAll('.edit-cell')];
+  const i = inputs.findIndex(el => el.dataset.record === id && el.dataset.field === field);
+  const input = next ? inputs[i+1] : inputs[i];
+  input?.focus(); input?.select();
+}
+$('canvas').addEventListener('change', run(async event => {
+  const input = event.target;
+  if (!input.matches('.edit-cell')) return;
+  const {record:id, field} = input.dataset;
+  const value = input.value.trim();
+  if (!input.checkValidity() || !value) {input.classList.add('invalid'); throw Error(field === 'order' ? '单号不能为空' : '金额须大于0，最多两位小数');}
+  const old = state.records.find(r => r.id === id);
+  if (old?.[field] === value) return;
+  const next = input.dataset.next === 'true';
+  try {
+    await mutate(s => {const row = s.records.find(r => r.id === id); if (!row) throw Error('记录已不存在，请刷新'); row[field] = value;});
+    if (next) inlineFocus(id, field, true);
+  } catch (error) {
+    input.classList.add('invalid'); input.title = error.message;
+    throw Error(error.message + '（本次修改未保存）');
+  }
+}));
+$('canvas').addEventListener('keydown', event => {
+  const input = event.target;
+  if (!input.matches('.edit-cell')) return;
+  if (event.key === 'Escape') {input.value = state.records.find(r=>r.id===input.dataset.record)?.[input.dataset.field] ?? ''; input.classList.remove('invalid'); input.blur();}
+  if (event.key === 'Enter' || event.key === 'Tab') {
+    if (event.key === 'Tab' && event.shiftKey) return;
+    event.preventDefault();
+    const row = state.records.find(r => r.id === input.dataset.record);
+    if (input.value.trim() === row?.[input.dataset.field]) {inlineFocus(input.dataset.record, input.dataset.field, true); return;}
+    input.dataset.next = 'true'; input.blur();
+  }
+});
+$('canvas').addEventListener('click', run(async event => {
+  const button = event.target.closest('button');
+  if (!button) {
+    const sheet=event.target.closest('.day-sheet');
+    if(mode==='month'&&sheet)focusDay(sheet.dataset.day,true);
+    return;
+  }
+  if(button.hasAttribute('data-return-month')){mode='month';renderCanvas(monthly());return;}
+  if(button.dataset.newDaily)return addDailyRow(button.dataset.newDaily);
+  if(button.dataset.saveDaily)return commitDailyRow(button.dataset.saveDaily,true);
+  if(button.dataset.discardDaily){
+    const draft=dailyDrafts.get(button.dataset.discardDaily);
+    if(draft&&meaningfulDraft(draft)&&!confirm('丢弃这行尚未保存的内容？'))return;
+    dailyDrafts.delete(button.dataset.discardDaily);renderCanvas(monthly());return;
+  }
+  if (button.dataset.openDay) return focusDay(button.dataset.openDay, true);
+  if (button.dataset.add) return addDailyRow(button.dataset.add);
+  if (button.dataset.delete) {
+    const row = state.records.find(r => r.id === button.dataset.delete);
+    if (row)requestDelete(row);
+  }
+  if (button.dataset.switch) {
+    const id = button.dataset.switch, kind = button.dataset.kind;
+    await mutate(s => {const row = s.records.find(r=>r.id===id); if (row) row.kind = kind;});
+    toast('已改为' + kind + '，提成已更新');
+  }
+}));
+$('canvas').addEventListener('input',event=>{
+  const input=event.target;if(!input.matches('.daily-cell'))return;
+  if(editLocked||input.readOnly)return;
+  const id=input.dataset.dailyRecord,field=input.dataset.dailyField;
+  let draft=dailyDrafts.get(id);
+  if(!draft){
+    const row=state.records.find(r=>r.id===id);if(!row)return;
+    draft={id,person:row.person,date:row.date,values:dailyValues(row),version:0,isNew:false};
+    dailyDrafts.set(id,draft);
+  }
+  draft.values[field]=input.value;draft.version++;
+  if(input.tagName==='TEXTAREA'){input.style.height='auto';input.style.height=Math.max(36,Math.min(360,input.scrollHeight))+'px';}
+  input.classList.remove('invalid');
+  const tr=input.closest('tr');tr.classList.add('has-draft');
+  const save=tr.querySelector('[data-save-daily]');save.textContent='保存';save.className='unsaved-row';save.title='本行有未保存修改';
+});
+$('canvas').addEventListener('change',run(async event=>{
+  const input=event.target;if(!input.matches('.daily-cell'))return;
+  if(editLocked)return;
+  if(input.dataset.keyboardSave){delete input.dataset.keyboardSave;return;}
+  try{await commitDailyRow(input.dataset.dailyRecord);}catch(error){input.classList.add('invalid');throw Error(error.message+'（本行修改未保存）');}
+}));
+$('canvas').addEventListener('keydown',run(async event=>{
+  const input=event.target;if(!input.matches('.daily-cell'))return;
+  if(editLocked||input.readOnly)return;
+  const id=input.dataset.dailyRecord,field=input.dataset.dailyField;
+  if(event.key==='Escape'){
+    event.preventDefault();const draft=dailyDrafts.get(id),row=state.records.find(r=>r.id===id);
+    if(draft){draft.values[field]=dailyValues(row)[field];draft.version++;if(JSON.stringify(draft.values)===JSON.stringify(dailyValues(row)))dailyDrafts.delete(id);}
+    input.value=dailyValues(row)[field];input.classList.remove('invalid');input.readOnly=true;return;
+  }
+  if(event.key!=='Tab'&&(event.key!=='Enter'||input.tagName==='TEXTAREA'))return;
+  if(event.shiftKey&&event.key==='Tab')return;
+  event.preventDefault();
+  input.dataset.keyboardSave='1';input.blur();delete input.dataset.keyboardSave;
+  try{
+    await commitDailyRow(id,event.key==='Enter');
+    const cells=[...$('canvas').querySelectorAll('.daily-cell')],index=cells.findIndex(el=>el.dataset.dailyRecord===id&&el.dataset.dailyField===field);
+    cells[index+1]?.focus();cells[index+1]?.select();
+  }catch(error){input.classList.add('invalid');throw Error(error.message+'（本行修改未保存）');}
+}));
+$('monthView').onclick = () => {mode = 'month'; renderCanvas(monthly());};
+$('dayView').onclick = () => {mode = 'day'; renderCanvas(monthly()); $('viewport').scrollTop = 0; $('viewport').scrollLeft = 0;};
+$('selectedDay').onchange = () => focusDay(selectedDay());
+$('today').onclick = () => focusDay(localDate());
+$('locate').onclick = () => focusDay(selectedDay());
+$('month').onchange = () => changeMonth(month());
+function moveMonth(delta) {const [y,m] = month().split('-').map(Number), d = new Date(Date.UTC(y,m-1+delta,1)); changeMonth(`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}`);}
+$('prevMonth').onclick = () => moveMonth(-1); $('nextMonth').onclick = () => moveMonth(1);
+$('person').onchange = () => {render(); storeView();};
+$('columns').onchange = () => {syncView(); $('viewport').scrollLeft = 0;};
+$('hideEmpty').onchange = () => renderCanvas(monthly());
+function setZoom(value) {zoom = Math.max(50,Math.min(140,value)); syncView();}
+$('zoomOut').onclick = () => setZoom(zoom-10); $('zoomIn').onclick = () => setZoom(zoom+10); $('zoomReset').onclick = () => setZoom(100);
+$('newRecord').onclick = () => addDailyRow(selectedDay());
+$('entry').onsubmit = run(async event => {event.preventDefault(); await submitEntry(false);});
+$('saveClose').onclick = run(() => submitEntry(true));
+$('closeEntry').onclick = closeEntry;
+$('entryDialog').addEventListener('cancel', event => {event.preventDefault(); closeEntry();});
+function openRates() {const r = rates(); $('rateIn').value = r.纽进 ?? ''; $('rateOut').value = r.纽出 ?? ''; $('rateDialog').showModal();}
+$('rates').onclick = openRates; $('rateShortcut').onclick = openRates;
+$('closeRate').onclick = () => {if (!pending) $('rateDialog').close();};
+$('rateDialog').addEventListener('cancel', event => {if (pending) event.preventDefault();});
+$('rateForm').onsubmit = run(async event => {
+  event.preventDefault(); const p = person(), r = {};
+  if ($('rateIn').value !== '') r.纽进 = $('rateIn').value;
+  if ($('rateOut').value !== '') r.纽出 = $('rateOut').value;
+  await mutate(s => {s.rates[p] = r;}); $('rateDialog').close(); toast('日提成和月提成已重新计算');
+});
+$('addPerson').onclick = run(async () => {
+  const p = prompt('人员姓名')?.trim(); if (!p) return;
+  await mutate(s => {s.people.push(p);}); $('person').value = p; render();
+});
+$('backup').onclick = () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})), a = document.createElement('a');
+  a.href = url; a.download = `提成备份-${localDate()}.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('restore').onclick = () => $('file').click();
+$('file').onchange = run(async () => {
+  try {
+    const file = $('file').files[0]; if (!file) return;
+    const next = JSON.parse(await file.text());
+    if (!confirm('备份将替换全部人员和记录，替换前自动保留快照。继续？')) return;
+    await mutate(s => {for (const k of Object.keys(s)) delete s[k]; Object.assign(s,next);});
+    toast('备份已恢复');
+  } finally {$('file').value = '';}
+});
+$('sample').onclick = run(async () => {
+  toast('请从本地工作台下载JSON备份，再解锁并点击“恢复”导入。私人账本没有上传到网站。'); return;
+  const sample = await api('sample',{});
+  await mutate(s => {s.people=[...new Set([...s.people,...sample.people])]; s.records.push(...sample.records); s.issues.push(...sample.issues);});
+  $('person').value = '先亚静'; mode = 'month'; $('month').value = '2026-07'; $('selectedDay').value = '2026-07-01'; render();
+  toast('已导入，日期问题请展开黄色核对事项');
+});
+$('export').onclick = run(async () => {
+  if (pending || exportBusy) return; exportBusy = true; setBusy(); $('export').textContent = '正在生成…';
+  try {
+    const result = await api('export',{person:person(),month:month()});
+    $('exportPath').textContent = '已生成：' + result.path; toast('Excel 已生成，点击下方“打开 Excel 文件夹”查看');
+  } finally {exportBusy = false; setBusy(); $('export').textContent = '导出 Excel';}
+});
+$('openOutput').onclick = run(() => api('open-output',{}));
+window.addEventListener('beforeunload', event => {
+  const dirty = [...document.querySelectorAll('.edit-cell')].some(input => {
+    const row = state?.records.find(r => r.id === input.dataset.record);
+    return row && input.value.trim() !== String(row[input.dataset.field]);
+  });
+  if (pending || dirty || [...dailyDrafts.values()].some(meaningfulDraft) || ($('entryDialog').open && ($('order').value || $('amount').value))) {event.preventDefault(); event.returnValue='';}
+});
+// Static-host adapter: business data never leaves this browser.
+const webDB = await new Promise((resolve,reject)=>{
+  const r=indexedDB.open('xian-commission-v1',1);
+  r.onupgradeneeded=()=>{r.result.createObjectStore('documents');r.result.createObjectStore('history',{keyPath:'revision'});};
+  r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
+});
+let browserEditSession='';
+const blankState=()=>({people:['先亚静'],records:[],rates:{},issues:[]});
+function dbTransaction(stores,mode,fn){
+  return new Promise((resolve,reject)=>{
+    const tx=webDB.transaction(stores,mode);let value;
+    tx.oncomplete=()=>resolve(value);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('本地保存已取消'));
+    fn(tx,v=>value=v);
+  });
+}
+async function browserDocument(){
+  return dbTransaction(['documents'],'readonly',(tx,done)=>{
+    const r=tx.objectStore('documents').get('current');r.onsuccess=()=>done(r.result||{revision:0,state:blankState()});
+  });
+}
+function validateBrowserState(s){
+  if(!s||!Array.isArray(s.people)||!s.people.length||!Array.isArray(s.records)||!s.rates||!Array.isArray(s.issues))throw Error('备份格式不正确');
+  if(new Set(s.people).size!==s.people.length||s.people.some(p=>typeof p!=='string'||!p.trim()||p.length>50))throw Error('人员不能为空或重复');
+  const ids=new Set(),keys=new Set();
+  for(const r of s.records){
+    if(!r.id||ids.has(r.id)||!s.people.includes(r.person)||!monthDays(String(r.date).slice(0,7)).includes(r.date)||!['纽进','纽出'].includes(r.kind))throw Error('记录编号、人员、日期或类型不正确');
+    const key=JSON.stringify([r.person,r.date,r.order]);
+    if(keys.has(key))throw Error('同一人员、同一天的单号重复');
+    dailyRecord(dailyValues(r),r);ids.add(r.id);keys.add(key);
+  }
+  for(const [p,rs] of Object.entries(s.rates)){
+    if(!s.people.includes(p))throw Error('提成人员不存在');
+    for(const [k,v] of Object.entries(rs))if(!['纽进','纽出'].includes(k)||!Number.isFinite(Number(v))||Number(v)<0||Number(v)>100||!/^\d+(\.\d{1,4})?$/.test(String(v)))throw Error('提成比例应为0至100，最多四位小数');
+  }
+}
+function browserChanges(a,b){
+  const changes=[],old=new Map(a.records.map(r=>[r.id,r])),next=new Map(b.records.map(r=>[r.id,r]));
+  for(const id of new Set([...old.keys(),...next.keys()])){
+    const before=old.get(id)||null,after=next.get(id)||null;
+    if(JSON.stringify(before)!==JSON.stringify(after))changes.push({action:!before?'新增':!after?'删除':'修改',before,after});
+  }
+  for(const [key,label] of [['people','人员'],['rates','提成设置'],['issues','核对事项']])
+    if(JSON.stringify(a[key])!==JSON.stringify(b[key]))changes.push({action:label,before:a[key],after:b[key]});
+  return changes;
+}
+async function browserApi(path,body){
+  if(path==='edit-lock'){
+    browserEditSession=body.unlock?crypto.randomUUID():'';
+    return {editSession:browserEditSession,locked:!browserEditSession};
+  }
+  if(path==='save'){
+    if(!browserEditSession||editLocked)throw Error('当前已上锁，请先解锁编辑');
+    validateBrowserState(body.state);
+    return dbTransaction(['documents','history'],'readwrite',(tx,done)=>{
+      const store=tx.objectStore('documents'),r=store.get('current');
+      r.onsuccess=()=>{
+        const old=r.result||{revision:0,state:blankState()};
+        if(old.revision!==body.revision){tx.abort();toast('另一个窗口已修改账本，请刷新后重试');return;}
+        const revision=old.revision+1;
+        store.put(old,'previous');
+        store.put({revision,state:body.state},'current');
+        tx.objectStore('history').put({revision,time:new Date().toLocaleString('zh-CN'),source:'浏览器本地操作记录',changes:browserChanges(old.state,body.state)});
+        done({revision});
+      };
+    });
+  }
+  if(path==='history')return dbTransaction(['history'],'readonly',(tx,done)=>{
+    const entries=[],r=tx.objectStore('history').openCursor(null,'prev');
+    r.onsuccess=()=>{const c=r.result;if(c&&entries.length<200){entries.push(c.value);c.continue();}else done({entries});};
+  });
+  if(path==='export'){
+    const doc=await browserDocument(),s=doc.state;
+    if(s.issues.length)throw Error('请先核对历史表提示，再导出');
+    const records=s.records.filter(r=>r.person===body.person&&r.date.startsWith(body.month));
+    if(!records.length)throw Error('本月没有记录');
+    downloadBrowserXlsx(records,s.rates[body.person]||{},body);
+    return {path:'已下载到浏览器的下载文件夹（浏览器本地版）'};
+  }
+  if(path==='sample')throw Error('线上版不公开附带私人历史账本，请在本地工作台备份后，点击“恢复”导入');
+  if(path==='open-output'){toast('网页版文件保存在浏览器下载文件夹，可按 Ctrl+J 查看下载记录');return {};}
+  throw Error('不支持此操作');
+}
+// Uncompressed ZIP writer for a self-contained, native XLSX download.
+function zipFiles(files){
+  const enc=new TextEncoder(),parts=[],central=[];let offset=0;
+  const crc=bytes=>{let c=0xffffffff;for(const b of bytes){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;};
+  const header=(size)=>{const a=new Uint8Array(size);return [a,new DataView(a.buffer)];};
+  for(const [name,text] of Object.entries(files)){
+    const n=enc.encode(name),data=enc.encode(text),checksum=crc(data),[h,v]=header(30);
+    v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint32(14,checksum,true);v.setUint32(18,data.length,true);v.setUint32(22,data.length,true);v.setUint16(26,n.length,true);
+    parts.push(h,n,data);const [c,d]=header(46);d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint32(16,checksum,true);d.setUint32(20,data.length,true);d.setUint32(24,data.length,true);d.setUint16(28,n.length,true);d.setUint32(42,offset,true);central.push(c,n);offset+=30+n.length+data.length;
+  }
+  const size=central.reduce((s,p)=>s+p.length,0),[end,e]=header(22);
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,Object.keys(files).length,true);e.setUint16(10,Object.keys(files).length,true);e.setUint32(12,size,true);e.setUint32(16,offset,true);
+  return new Blob([...parts,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function downloadBrowserXlsx(records,rates,info){
+  const xml=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c])).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'');
+  const col=n=>{let s='';for(n++;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s;};
+  const days=[...new Set(records.map(r=>r.date))].sort(),grid=[];let top=0;
+  const put=(r,c,v)=>{grid[r]??=[];grid[r][c]=v;};
+  const f=(formula,value)=>({formula,value});
+  for(let i=0;i<days.length;i+=5){
+    const group=days.slice(i,i+5);let height=0;
+    group.forEach((day,j)=>{
+      const rows=records.filter(r=>r.date===day),c=j*4,t=totals(rows,rates),start=top+7,end=top+6+rows.length;height=Math.max(height,rows.length);
+      put(top,c,day);put(top+1,c,'纽进');put(top+1,c+1,f(`SUM(${col(c+1)}${start}:${col(c+1)}${end})`,t.incoming/100));
+      put(top+2,c,'纽出');put(top+2,c+1,f(`SUM(${col(c+2)}${start}:${col(c+2)}${end})`,t.outgoing/100));
+      put(top+3,c,'总');put(top+3,c+1,f(`SUM(${col(c+1)}${top+2}:${col(c+1)}${top+3})`,t.total/100));
+      put(top+4,c,'单量');put(top+4,c+1,rows.length);
+      ['单号','纽进','纽出'].forEach((v,k)=>put(top+5,c+k,v));
+      rows.forEach((r,k)=>{put(top+6+k,c,r.order);put(top+6+k,c+(r.kind==='纽进'?1:2),Number(r.amount));});
+    });top+=height+8;
+  }
+  const t=totals(records,rates);
+  const summary=[['姓名','月份','纽进','纽出','总金额','单量','本月提成'],[info.person,info.month,t.incoming/100,t.outgoing/100,t.total/100,t.count,t.commission===null?'待设置':t.commission/100],['类型','提成比例','提成金额'],...['纽进','纽出'].map((k,i)=>[k,rates[k]===undefined?'未设置':Number(rates[k])/100,rates[k]===undefined?'待设置':f(`ROUND(${i?'D':'C'}2*B${4+i},2)`,commissionPart(i?t.outgoing:t.incoming,rates[k])/100)])];
+  const details=[['日期','名字','单号','纽出','纽进','汇率','金额','生成报单模式'],...records.map(r=>[r.date,r.customerName||'',r.order,r.kind==='纽出'?Number(r.amount):'',r.kind==='纽进'?Number(r.amount):'',r.exchangeRate?Number(r.exchangeRate):'',r.convertedAmount?Number(r.convertedAmount):'',r.reportText||''])];
+  const sheet=rows=>`<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows.map((row,i)=>row?`<row r="${i+1}">${row.map((v,j)=>v===undefined?'':typeof v==='object'?`<c r="${col(j)}${i+1}"><f>${xml(v.formula)}</f><v>${v.value}</v></c>`:typeof v==='number'?`<c r="${col(j)}${i+1}"><v>${v}</v></c>`:`<c r="${col(j)}${i+1}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`).join('')}</row>`:'').join('')}</sheetData></worksheet>`;
+  const names=['提成统计','月度汇总','每日编辑明细'],files={
+    '[Content_Types].xml':`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${names.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`,
+    '_rels/.rels':'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    'xl/workbook.xml':`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n,i)=>`<sheet name="${n}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><calcPr fullCalcOnLoad="1"/></workbook>`,
+    'xl/_rels/workbook.xml.rels':`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${names.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}</Relationships>`
+  };
+  [grid,summary,details].forEach((rows,i)=>files[`xl/worksheets/sheet${i+1}.xml`]=sheet(rows));
+  const url=URL.createObjectURL(zipFiles(files)),a=document.createElement('a');a.href=url;a.download=`${info.month}-提成月报.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+
+setupSummaryWidget();
+setupSafety();
+(async () => {
+  try {
+    const localDoc=await browserDocument();
+    const response = {ok:true,json:async()=>({...localDoc,token:'browser-local'})};
+    if (!response.ok) throw Error('无法连接本地服务');
+    const result = await response.json(); state=result.state; revision=result.revision; token=result.token;
+    let view = {}; try {view=JSON.parse(localStorage.getItem('commission-canvas-view-v1')||'{}');} catch {}
+    mode = view.mode === 'day' ? 'day' : 'month'; zoom = Number.isFinite(view.zoom) ? Math.max(50,Math.min(140,view.zoom)) : 100;
+    $('columns').value = ['3','5','7'].includes(view.columns) ? view.columns : (window.innerWidth < 1400 ? '3' : '5');
+    $('hideEmpty').checked = view.hideEmpty === undefined ? true : !!view.hideEmpty;
+    $('month').value = monthDays(view.month || '').length ? view.month : localDate().slice(0,7);
+    $('selectedDay').value = monthDays(month()).includes(view.day) ? view.day : (localDate().startsWith(month()) ? localDate() : month()+'-01');
+    render(); if (state.people.includes(view.person)) {$('person').value=view.person; render();}
+    $('status').textContent='● 浏览器本地保存 · 不跨设备同步';
+  } catch (error) {$('status').className='save-state error'; $('status').textContent='连接失败'; toast('无法连接本地服务，请重新启动工作台：' + error.message);}
+})();
+</script>
+</body></html>
