@@ -68,7 +68,7 @@ footer #exportPath:empty{display:none}
 <main>
   <div class="workspace-bar">
     <div class="control-group"><select id="person" aria-label="人员"></select><button id="addPerson" title="新增人员">＋ 人员</button><span class="divider"></span><button id="prevMonth" aria-label="上个月">‹</button><input id="month" type="month" aria-label="月份"><button id="nextMonth" aria-label="下个月">›</button><span class="save-state" id="status" role="status">正在连接本机…</span></div>
-    <div class="control-group workspace-actions"><button id="sample" title="请从本地工作台备份后使用恢复导入">历史导入说明</button><button id="openOutput">打开 Excel 文件夹</button><button id="rates">提成设置</button><button id="backup" title="自动保留保存前快照，建议定期备份到其他磁盘">备份</button><button id="restore">恢复</button><button id="export">导出 Excel</button><button class="primary" id="newRecord">＋ 记一笔</button></div>
+    <div class="control-group workspace-actions"><button id="sample" title="请从本地工作台备份后使用恢复导入">历史导入说明</button><button id="openOutput">打开 Excel 文件夹</button><button id="rates">提成规则</button><button id="backup" title="自动保留保存前快照，建议定期备份到其他磁盘">备份</button><button id="restore">恢复</button><button id="export">导出 Excel</button><button class="primary" id="newRecord">＋ 记一笔</button></div>
   </div>
   <div class="safety-bar"><button id="editLock" aria-pressed="true">已上锁 · 点击解锁</button><span id="editHint">只读浏览，解锁后双击单元格才能修改</span><button id="viewHistory">修改历史</button></div>
   <div id="issues"></div>
@@ -77,7 +77,7 @@ footer #exportPath:empty{display:none}
     <div class="metric"><span>纽进总额</span><strong id="incoming">0.00</strong></div>
     <div class="metric"><span>纽出总额</span><strong id="outgoing">0.00</strong></div>
     <div class="metric"><span>本月总金额</span><strong id="total">0.00</strong></div>
-    <div class="metric commission-metric"><span>本月提成 <button class="text-button" id="rateShortcut" title="设置提成比例">设置比例 ↗</button></span><strong id="commission">待设置</strong><small id="rateNote"></small></div>
+    <div class="metric commission-metric"><span>本月提成 <button class="text-button" id="rateShortcut" title="设置提成比例">规则 ↗</button></span><strong id="commission">待设置</strong><small id="rateNote"></small></div>
     <button class="summary-collapse" id="collapseSummary" aria-label="将月度汇总折叠为可移动泡泡" aria-controls="monthlySummary" aria-expanded="true" title="折叠为可拖动泡泡">收起 ↗</button>
   </section>
   <div class="canvas-toolbar">
@@ -94,7 +94,7 @@ footer #exportPath:empty{display:none}
   <div class="dialog-heading"><div><span class="eyebrow">NEW RECORD</span><h2>记一笔</h2></div><button id="closeEntry" aria-label="关闭录入">×</button></div>
   <form id="entry"><label for="date">业务日期</label><input id="date" type="date" required><div class="form-columns"><div><label for="order">单号</label><input id="order" required maxlength="80" placeholder="如 102" autocomplete="off"></div><div><label for="kind">业务类型</label><select id="kind"><option>纽进</option><option>纽出</option></select></div></div><label for="amount">金额</label><input id="amount" type="number" min=".01" max="9999999999.99" step=".01" required placeholder="0.00"><p class="muted">同一人员、同一天的单号不能重复；金额和提成自动计算。</p><div class="dialog-actions"><button type="submit" class="primary" id="submit">保存并继续</button><button type="button" id="saveClose">保存并关闭</button></div></form>
 </dialog>
-<dialog id="rateDialog"><div class="dialog-heading"><h2>提成比例</h2><button id="closeRate" aria-label="关闭比例设置">×</button></div><p class="muted">按“纽进／纽出”分别乘固定比例，适用于此人员所有月份；未设置时不显示推算提成。</p><form id="rateForm"><div class="form-columns"><div><label for="rateIn">纽进比例（%）</label><input id="rateIn" type="number" min="0" max="100" step=".0001" placeholder="未设置"></div><div><label for="rateOut">纽出比例（%）</label><input id="rateOut" type="number" min="0" max="100" step=".0001" placeholder="未设置"></div></div><p class="rate-explanation">日提成按当日分类总额计算，月提成按整月分类总额计算；分类分别四舍五入到分。因此月提成与每日提成之和可能有几分钱差异，画布底部会明确显示。</p><button type="submit" class="primary">保存比例</button></form></dialog>
+<dialog id="rateDialog"><div class="dialog-heading"><h2>自动提成规则</h2><button id="closeRate" aria-label="关闭提成规则">×</button></div><p class="rate-explanation">每人每月业绩＝纽进＋纽出。<br>低于5,000,000：全部业绩 × 0.04%（万分之四）。<br>达到5,000,000（含）：全部业绩 × 0.05%（万分之五）。<br>每日使用当月档位，按当天总金额计算；金额统一四舍五入到分。当月跨档后，每日提成自动重新计算。不是只对超出部分计提。<br>旧手工比例保留在备份中，但不再参与计算。历史月份也按本规则重新展示。</p><form id="rateForm" hidden><input id="rateIn"><input id="rateOut"></form></dialog>
 <input type="file" id="file" accept=".json" hidden><div id="toast" role="status" aria-live="polite"></div>
 <dialog id="historyDialog"><div class="dialog-heading"><h2>修改历史</h2><button id="closeHistory" aria-label="关闭修改历史">×</button></div><p class="muted">最近200次保存；新记录显示修改前后值，较早记录由保存前快照推算。不自动回滚数据。</p><div id="historyList"></div></dialog>
 <dialog id="deleteDialog"><h2>确认删除这笔记录？</h2><p id="deleteDescription"></p><p class="muted">删除将影响每日、每月金额和提成；操作会记入修改历史并保留保存前快照。</p><div class="dialog-actions"><button id="cancelDelete" autofocus>取消，不删除</button><button id="confirmDelete" class="danger">确认删除</button></div></dialog>
@@ -107,11 +107,17 @@ function commissionPart(amount, rate) {
   const units = BigInt(whole) * 10000n + BigInt(fraction);
   return Number((BigInt(amount) * units + 500000n) / 1000000n);
 }
-function totals(records, rates = {}) {
+function monthlyTier(records) {
+  const performance=records.reduce((sum,row)=>sum+amountCents(row.amount),0);
+  return {rule:'monthly-tier-5m-v1',rate:performance>=500000000?'0.05':'0.04',performance};
+}
+function totals(records, rates = monthlyTier(records)) {
   const result = {incoming: 0, outgoing: 0, count: records.length, commission: null};
   for (const row of records) result[row.kind === '纽进' ? 'incoming' : 'outgoing'] += amountCents(row.amount);
   result.total = result.incoming + result.outgoing;
-  if (rates.纽进 !== undefined && rates.纽出 !== undefined)
+  if(rates.rule==='monthly-tier-5m-v1')
+    result.commission=commissionPart(result.total,rates.rate);
+  else if (rates.纽进 !== undefined && rates.纽出 !== undefined)
     result.commission = commissionPart(result.incoming, rates.纽进) + commissionPart(result.outgoing, rates.纽出);
   return result;
 }
@@ -122,7 +128,7 @@ function monthDays(month) {
   const length = new Date(Date.UTC(year, m, 0)).getUTCDate();
   return Array.from({length}, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
 }
-function dailyTotals(records, rates) {
+function dailyTotals(records, rates = monthlyTier(records)) {
   const groups = new Map();
   for (const row of records) {
     if (!groups.has(row.date)) groups.set(row.date, []);
@@ -356,7 +362,7 @@ const localDate = () => {const d = new Date(); return `${d.getFullYear()}-${Stri
 let state, revision, token, mode = 'month', zoom = 100, pending = 0, exportBusy = false, saveQueue = Promise.resolve(), toastTimer;
 const dailyDrafts = new Map();
 const person = () => $('person').value, month = () => $('month').value, selectedDay = () => $('selectedDay').value;
-const rates = () => state.rates[person()] || {};
+const rates = () => monthlyTier(monthly());
 const monthly = () => state.records.filter(r => r.person === person() && r.date.startsWith(month()));
 const commissionLabel = t => t.commission === null ? '待设置' : money(t.commission);
 function toast(message) {
@@ -522,7 +528,7 @@ function render() {
   $('incoming').textContent = money(t.incoming); $('outgoing').textContent = money(t.outgoing);
   $('total').textContent = money(t.total); $('commission').textContent = commissionLabel(t);
   const r = rates();
-  $('rateNote').textContent = r.纽进 === undefined || r.纽出 === undefined ? '比例尚未完整设置' : `纽进 ${r.纽进}% · 纽出 ${r.纽出}%`;
+  $('rateNote').textContent = `本月${r.rate==='0.05'?'已达':'未达'}500万 · ${r.rate==='0.05'?'万分之五':'万分之四'}（${r.rate}%）`;
   syncSummaryValues();
   $('issues').innerHTML = state.issues.length ? `<div class="warn"><b>历史表有 ${state.issues.length} 项待核对，核对前不能导出。</b><details><summary>展开核对事项</summary>${state.issues.map(esc).join('<br>')}<br><button id="confirmIssues">已逐项核对，按当前明细生成</button></details></div>` : '';
   if ($('confirmIssues')) $('confirmIssues').onclick = run(async () => {
@@ -690,7 +696,7 @@ $('entry').onsubmit = run(async event => {event.preventDefault(); await submitEn
 $('saveClose').onclick = run(() => submitEntry(true));
 $('closeEntry').onclick = closeEntry;
 $('entryDialog').addEventListener('cancel', event => {event.preventDefault(); closeEntry();});
-function openRates() {const r = rates(); $('rateIn').value = r.纽进 ?? ''; $('rateOut').value = r.纽出 ?? ''; $('rateDialog').showModal();}
+function openRates() {$('rateDialog').showModal();}
 $('rates').onclick = openRates; $('rateShortcut').onclick = openRates;
 $('closeRate').onclick = () => {if (!pending) $('rateDialog').close();};
 $('rateDialog').addEventListener('cancel', event => {if (pending) event.preventDefault();});
@@ -837,6 +843,7 @@ function zipFiles(files){
   return new Blob([...parts,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 function downloadBrowserXlsx(records,rates,info){
+  rates=monthlyTier(records);
   const xml=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c])).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'');
   const col=n=>{let s='';for(n++;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s;};
   const days=[...new Set(records.map(r=>r.date))].sort(),grid=[];let top=0;
@@ -855,7 +862,7 @@ function downloadBrowserXlsx(records,rates,info){
     });top+=height+8;
   }
   const t=totals(records,rates);
-  const summary=[['姓名','月份','纽进','纽出','总金额','单量','本月提成'],[info.person,info.month,t.incoming/100,t.outgoing/100,t.total/100,t.count,t.commission===null?'待设置':t.commission/100],['类型','提成比例','提成金额'],...['纽进','纽出'].map((k,i)=>[k,rates[k]===undefined?'未设置':Number(rates[k])/100,rates[k]===undefined?'待设置':f(`ROUND(${i?'D':'C'}2*B${4+i},2)`,commissionPart(i?t.outgoing:t.incoming,rates[k])/100)])];
+  const summary=[['姓名','月份','纽进','纽出','总金额','单量','本月提成'],[info.person,info.month,t.incoming/100,t.outgoing/100,f('SUM(C2:D2)',t.total/100),t.count,f('ROUND(E2*B4,2)',t.commission/100)],['规则','当月比例','门槛'],['每人每月纽进＋纽出；达到500万含按万分之五，否则万分之四',f('IF(E2>=C4,0.0005,0.0004)',Number(rates.rate)/100),5000000],['每日沿用当月比例，不按单日业绩判断门槛']];
   const details=[['日期','名字','单号','纽出','纽进','汇率','金额','生成报单模式'],...records.map(r=>[r.date,r.customerName||'',r.order,r.kind==='纽出'?Number(r.amount):'',r.kind==='纽进'?Number(r.amount):'',r.exchangeRate?Number(r.exchangeRate):'',r.convertedAmount?Number(r.convertedAmount):'',r.reportText||''])];
   const sheet=rows=>`<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows.map((row,i)=>row?`<row r="${i+1}">${row.map((v,j)=>v===undefined?'':typeof v==='object'?`<c r="${col(j)}${i+1}"><f>${xml(v.formula)}</f><v>${v.value}</v></c>`:typeof v==='number'?`<c r="${col(j)}${i+1}"><v>${v}</v></c>`:`<c r="${col(j)}${i+1}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`).join('')}</row>`:'').join('')}</sheetData></worksheet>`;
   const names=['提成统计','月度汇总','每日编辑明细'],files={
