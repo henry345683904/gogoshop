@@ -65,6 +65,7 @@ footer #exportPath:empty{display:none}
 .safety-bar #editLock{background:#fff1cd;color:#80530a;border-color:#dfba64}.safety-bar #editLock:hover{background:#ffe5a0;border-color:#cda34a}.safety-bar #editLock.unlocked{background:#087e77;color:#fff;border-color:#079184}.safety-bar #editLock.unlocked:hover{background:#066b65;border-color:#066b65}
 .editing-locked .daily-cell,.editing-locked .edit-cell{caret-color:transparent;cursor:default;outline:none!important;box-shadow:none!important;opacity:1;-webkit-text-fill-color:currentColor}.editing-locked textarea.daily-cell{resize:none}.editing-locked .daily-cell:focus,.editing-locked .edit-cell:focus{background:transparent;outline:none!important;box-shadow:none!important}
 .daily-edit-controls{display:flex;align-items:center;justify-content:center;gap:10px}.cell-edit-mode{display:flex;align-items:center;padding:2px;background:#e7eeea;border:1px solid #d6e2d9;border-radius:6px;white-space:nowrap}.cell-edit-mode button{border:0;border-radius:4px;background:transparent;color:#7b8b81;font-size:10px;padding:5px 8px}.cell-edit-mode button[aria-pressed="true"]{background:white;color:#087e77;font-weight:650;box-shadow:0 1px 3px #244b3220}.daily-editor-heading>.control-group{flex-wrap:wrap}@media(max-width:700px){.daily-edit-controls{gap:6px}.cell-edit-mode button{padding:5px;font-size:10px}}
+.history-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:12px 0}.history-filters label{display:flex;flex-direction:column;gap:4px;font-size:10px;color:#7a8b80}.history-filters input,.history-filters select,.history-filters button{font-size:11px;padding:7px 9px}.history-filters #historySearch{min-width:210px;flex:1}.history-filters input[type=date]{max-width:150px}#historyCount{font-size:11px;color:#54806c;margin:8px 0}#historyMore{display:block;margin:12px auto;font-size:12px}#historyMore[hidden]{display:none!important}
 </style></head>
 <body>
 <main>
@@ -101,7 +102,7 @@ footer #exportPath:empty{display:none}
 </dialog>
 <dialog id="rateDialog"><div class="dialog-heading"><h2>自动提成规则</h2><button id="closeRate" aria-label="关闭提成规则">×</button></div><p class="rate-explanation">每人每月业绩＝纽进＋纽出。<br>低于5,000,000：全部业绩 × 0.04%（万分之四）。<br>达到5,000,000（含）：全部业绩 × 0.05%（万分之五）。<br>每日使用当月档位，按当天总金额计算；金额统一四舍五入到分。当月跨档后，每日提成自动重新计算。不是只对超出部分计提。<br>旧手工比例保留在备份中，但不再参与计算。历史月份也按本规则重新展示。</p><form id="rateForm" hidden><input id="rateIn"><input id="rateOut"></form></dialog>
 <input type="file" id="file" accept=".json" hidden><div id="toast" role="status" aria-live="polite"></div>
-<dialog id="historyDialog"><div class="dialog-heading"><h2>修改历史</h2><button id="closeHistory" aria-label="关闭修改历史">×</button></div><p class="muted">最近200次保存；新记录显示修改前后值，较早记录由保存前快照推算。不自动回滚数据。</p><div id="historyList"></div></dialog>
+<dialog id="historyDialog"><div class="dialog-heading"><h2>修改历史查询</h2><button id="closeHistory" aria-label="关闭修改历史">×</button></div><div class="history-filters"><input id="historySearch" type="search" placeholder="单号、名字、修改内容关键词" aria-label="历史关键词"><label>修改起日<input id="historyFrom" type="date"></label><label>修改止日<input id="historyTo" type="date"></label><select id="historyAction" aria-label="历史操作类型"><option value="">全部操作</option><option>修改</option><option>新增</option><option>删除</option><option>提成设置</option><option>人员</option><option>核对事项</option></select><button id="historyReset">清除筛选</button><button id="historyReload">刷新历史</button></div><p class="muted">按修改时间筛选，关键词匹配修改前和修改后的内容。查询当前已加载记录，可加载更早历史；只读查看，不回滚数据。</p><p id="historyCount" role="status"></p><div id="historyList"></div><button id="historyMore" hidden>加载更早历史</button></dialog>
 <dialog id="deleteDialog"><h2>确认删除这笔记录？</h2><p id="deleteDescription"></p><p class="muted">删除将影响每日、每月金额和提成；操作会记入修改历史并保留保存前快照。</p><div class="dialog-actions"><button id="cancelDelete" autofocus>取消，不删除</button><button id="confirmDelete" class="danger">确认删除</button></div></dialog>
 <script src="/store-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="module">function amountCents(value) {
   const [whole, fraction = ''] = String(value).split('.');
@@ -378,6 +379,64 @@ function setupSafety() {
       return `<div class="history-change"><b>${esc(title)}</b>${fields.length?fields.map(k=>`<div><span>${esc(labels[k]||k)}</span><del>${esc(display(a[k]))}</del> → <ins>${esc(display(b[k]))}</ins></div>`).join(''):`<pre>${esc(display(b??a))}</pre>`}</div>`;
     }).join('')}</details>`).join(''):'暂无历史记录。之后的修改将自动记录。';
   });
+  setupHistoryQuery();
+}
+
+let historyEntries=[],historyHasMore=false,historyLoading=false;
+function historyDate(value){
+  const text=String(value||'');
+  const match=text.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/)||text.match(/^(\d{4})(\d{2})(\d{2})-/);
+  if(match)return `${match[1]}-${match[2].padStart(2,'0')}-${match[3].padStart(2,'0')}`;
+  return '';
+}
+function selectHistory(entries,query){
+  const word=query.word.trim().toLocaleLowerCase();
+  return entries.flatMap(entry=>{
+    const day=historyDate(entry.time);
+    if((query.from&&(!day||day<query.from))||(query.to&&(!day||day>query.to)))return [];
+    const changes=entry.changes.filter(change=>(!query.action||change.action===query.action)&&
+      (!word||JSON.stringify(change).toLocaleLowerCase().includes(word)));
+    return changes.length?[{...entry,changes}]:[];
+  });
+}
+function renderHistoryQuery(){
+  const query={word:$('historySearch').value,from:$('historyFrom').value,to:$('historyTo').value,action:$('historyAction').value};
+  if(query.from&&query.to&&query.from>query.to){$('historyCount').textContent='起始日期不能晚于截止日期';$('historyList').innerHTML='';return;}
+  const found=selectHistory(historyEntries,query),count=found.reduce((n,e)=>n+e.changes.length,0);
+  $('historyCount').textContent=`已加载 ${historyEntries.length} 次保存，匹配 ${found.length} 次／${count} 项操作${historyHasMore?'；还有更早历史，点击下方继续加载':'（当前数据源已返回的全部范围）'}`;
+  const labels={customerName:'名字',order:'单号',amount:'业务金额',kind:'类型',date:'业务日期',person:'提成人员',exchangeRate:'汇率',convertedAmount:'金额',reportText:'报单内容'};
+  const display=v=>v===undefined||v===null?'（空）':typeof v==='object'?JSON.stringify(v):String(v);
+  $('historyList').innerHTML=found.length?found.map(entry=>`<details class="history-entry"><summary>${esc(entry.time)} · 第${entry.revision}次 · ${entry.changes.length}项 · ${esc(entry.source)}</summary>${entry.changes.map(change=>{
+    const a=change.before,b=change.after,row=b||a;
+    const title=row?.order?`${change.action} · ${row.date} · ${row.person} · 单号 ${row.order}`:change.action;
+    const fields=a&&b&&!Array.isArray(a)&&typeof a==='object'?Object.keys({...a,...b}).filter(k=>k!=='id'&&JSON.stringify(a[k]??'')!==JSON.stringify(b[k]??'')):[];
+    return `<div class="history-change"><b>${esc(title)}</b>${fields.length?fields.map(k=>`<div><span>${esc(labels[k]||k)}</span><del>${esc(display(a[k]))}</del> → <ins>${esc(display(b[k]))}</ins></div>`).join(''):`<pre>${esc(display(b??a))}</pre>`}</div>`;
+  }).join('')}</details>`).join(''):'<p class="muted">当前已加载历史没有匹配记录。可更换筛选条件，或加载更早历史。</p>';
+  $('historyMore').hidden=!historyHasMore;
+}
+async function loadHistoryQuery(more=false){
+  if(historyLoading)return;historyLoading=true;
+  $('historyReload').disabled=true;$('historyMore').disabled=true;$('historyCount').textContent='正在读取修改历史…';
+  try{
+    const before=more&&historyEntries.length?Math.min(...historyEntries.map(e=>Number(e.revision))):undefined;
+    const result=await api('history',{before});
+    const rows=Array.isArray(result.entries)?result.entries:[];
+    const merged=more?[...historyEntries,...rows]:rows;
+    historyEntries=[...new Map(merged.map(e=>[e.revision,e])).values()].sort((a,b)=>b.revision-a.revision);
+    historyHasMore=!!result.hasMore;renderHistoryQuery();
+  }catch(error){$('historyCount').textContent='历史查询失败：'+error.message;throw error;}
+  finally{historyLoading=false;$('historyReload').disabled=false;$('historyMore').disabled=false;}
+}
+function setupHistoryQuery(){
+  $('viewHistory').textContent='修改历史查询';
+  $('viewHistory').onclick=run(async()=>{
+    historyEntries=[];historyHasMore=false;$('historyList').innerHTML='';$('historyMore').hidden=true;
+    $('historyDialog').showModal();await loadHistoryQuery();
+  });
+  for(const id of ['historySearch','historyFrom','historyTo','historyAction'])$(id).oninput=renderHistoryQuery;
+  $('historyReset').onclick=()=>{for(const id of ['historySearch','historyFrom','historyTo','historyAction'])$(id).value='';renderHistoryQuery();};
+  $('historyReload').onclick=run(()=>loadHistoryQuery());
+  $('historyMore').onclick=run(()=>loadHistoryQuery(true));
 }
 
 const $ = id => document.getElementById(id);
@@ -838,8 +897,9 @@ async function browserApi(path,body){
     });
   }
   if(path==='history')return dbTransaction(['history'],'readonly',(tx,done)=>{
-    const entries=[],r=tx.objectStore('history').openCursor(null,'prev');
-    r.onsuccess=()=>{const c=r.result;if(c&&entries.length<200){entries.push(c.value);c.continue();}else done({entries});};
+    const range=Number.isSafeInteger(body.before)&&body.before>0?IDBKeyRange.upperBound(body.before,true):null;
+    const entries=[],r=tx.objectStore('history').openCursor(range,'prev');
+    r.onsuccess=()=>{const c=r.result;if(c&&entries.length<51){entries.push(c.value);c.continue();}else done({entries:entries.slice(0,50),hasMore:entries.length>50});};
   });
   if(path==='export'){
     const doc=await browserDocument(),s=doc.state;
@@ -991,9 +1051,11 @@ async function cloudApi(path,body){
     return {revision:Number(data.revision)};
   }
   if(path==='history'){
-    const {data,error}=await cloudClient.from('xian_history').select('revision,created_at,before_body,after_body').eq('owner_id',cloudUser.id).order('revision',{ascending:false}).limit(200);
+    let query=cloudClient.from('xian_history').select('revision,created_at,before_body,after_body').eq('owner_id',cloudUser.id).order('revision',{ascending:false});
+    if(Number.isSafeInteger(body.before)&&body.before>0)query=query.lt('revision',body.before);
+    const {data,error}=await query.limit(51);
     if(error)throw Error('历史读取失败：'+error.message);
-    return {entries:data.map(row=>({revision:row.revision,time:new Date(row.created_at).toLocaleString('zh-CN'),source:'云端操作记录',changes:browserChanges(row.before_body,row.after_body)}))};
+    return {hasMore:data.length>50,entries:data.slice(0,50).map(row=>({revision:row.revision,time:new Date(row.created_at).toLocaleString('zh-CN'),source:'云端操作记录',changes:browserChanges(row.before_body,row.after_body)}))};
   }
   if(path==='export'){
     const doc=await cloudDocument();
