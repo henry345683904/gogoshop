@@ -233,7 +233,6 @@ function syncSummaryValues() {
   $('bubbleCommission').textContent = value;
   $('summaryBubble').setAttribute('aria-label', `展开${monthLabel}月度汇总，本月提成${value}。可拖动，或用方向键移动位置`);
   $('summaryBubble').title = `${monthLabel} · 本月提成 ${value}\n拖动移动，点击展开；方向键移动，Home恢复默认位置`;
-  cloudStatus();
   fitCanvasSpace();
 }
 function setSummaryCollapsed(collapsed, focus = false) {
@@ -331,7 +330,7 @@ function updateSafety() {
     dailyLock.setAttribute('aria-pressed',String(editLocked));
     dailyLock.classList.toggle('unlocked',!editLocked);
     dailyLock.disabled=pending>0;
-    dailyLock.onclick=()=>{if(!pending)$('editLock').click();};
+    dailyLock.onclick=toggleEditLock;
   }
   const gesture=cellEditMode==='single'?'单击':'双击';
   $('editHint').textContent=editLocked?`只读浏览，解锁后${gesture}单元格修改`:`${gesture}单元格编辑，离开或Enter保存；刷新自动上锁`;
@@ -348,6 +347,7 @@ function updateSafety() {
     button.disabled=editLocked||pending>0;
   for(const input of document.querySelectorAll('.bank-input')){input.disabled=editLocked;input.tabIndex=editLocked?-1:0;}
   for(const el of document.querySelectorAll('[data-daily-rate],[data-save-daily-rate]'))el.disabled=editLocked||pending>0;
+  cloudStatus();
   fitCanvasSpace();
 }
 function requestDelete(row) {
@@ -355,8 +355,7 @@ function requestDelete(row) {
   $('deleteDescription').textContent=`${row.date} · ${row.person} · 单号 ${row.order} · ${row.customerName||'未填写名字'} · ${row.kind} ${money(amountCents(row.amount))}`;
   $('deleteDialog').showModal();$('cancelDelete').focus();
 }
-function setupSafety() {
-  $('editLock').onclick=run(async()=>{
+const toggleEditLock=run(async()=>{
     if(pending)throw Error('正在保存，请完成后再上锁');
     if(editLocked){
       const r=await api('edit-lock',{unlock:true});editSession=r.editSession;editLocked=false;
@@ -367,6 +366,8 @@ function setupSafety() {
     }
     updateSafety();
   });
+function setupSafety() {
+  $('editLock').onclick=toggleEditLock;
   $('canvas').addEventListener('click',event=>{
     const modeButton=event.target.closest('[data-cell-edit-mode]');
     if(modeButton){
