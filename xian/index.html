@@ -67,6 +67,9 @@ footer #exportPath:empty{display:none}
 .daily-edit-controls{display:flex;align-items:center;justify-content:center;gap:10px}.cell-edit-mode{display:flex;align-items:center;padding:2px;background:#e7eeea;border:1px solid #d6e2d9;border-radius:6px;white-space:nowrap}.cell-edit-mode button{border:0;border-radius:4px;background:transparent;color:#7b8b81;font-size:10px;padding:5px 8px}.cell-edit-mode button[aria-pressed="true"]{background:white;color:#087e77;font-weight:650;box-shadow:0 1px 3px #244b3220}.daily-editor-heading>.control-group{flex-wrap:wrap}@media(max-width:700px){.daily-edit-controls{gap:6px}.cell-edit-mode button{padding:5px;font-size:10px}}
 .history-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:12px 0}.history-filters label{display:flex;flex-direction:column;gap:4px;font-size:10px;color:#7a8b80}.history-filters input,.history-filters select,.history-filters button{font-size:11px;padding:7px 9px}.history-filters #historySearch{min-width:210px;flex:1}.history-filters input[type=date]{max-width:150px}#historyCount{font-size:11px;color:#54806c;margin:8px 0}#historyMore{display:block;margin:12px auto;font-size:12px}#historyMore[hidden]{display:none!important}
 .daily-edit-table .customer-col{width:30%}.daily-edit-table .order-col{width:17%}.daily-edit-table .business-col{width:22%}.canvas-grid.single{min-width:900px}
+
+.daily-rate-control{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}.daily-rate-control label{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.daily-rate-input{width:110px;padding:4px 7px;font-size:12px;color:#087e77;font-weight:600}.daily-rate-control button{padding:4px 8px;font-size:10px}.daily-rate-control [role=status]{font-size:10px;color:#a37524}.daily-rate-input:disabled{opacity:1;background:#f5f8f5;color:#668273}.daily-rate-control button:disabled{cursor:default}
+@media(max-width:650px){.daily-totals{max-width:calc(100vw - 58px);gap:10px 14px}.daily-rate-control{margin-right:8px}}
 </style></head>
 <body>
 <main>
@@ -103,7 +106,7 @@ footer #exportPath:empty{display:none}
 </dialog>
 <dialog id="rateDialog"><div class="dialog-heading"><h2>自动提成规则</h2><button id="closeRate" aria-label="关闭提成规则">×</button></div><p class="rate-explanation">每人每月业绩＝纽进＋纽出。<br>低于5,000,000：全部业绩 × 0.04%（万分之四）。<br>达到5,000,000（含）：全部业绩 × 0.05%（万分之五）。<br>每日使用当月档位，按当天总金额计算；金额统一四舍五入到分。当月跨档后，每日提成自动重新计算。不是只对超出部分计提。<br>旧手工比例保留在备份中，但不再参与计算。历史月份也按本规则重新展示。</p><form id="rateForm" hidden><input id="rateIn"><input id="rateOut"></form></dialog>
 <input type="file" id="file" accept=".json" hidden><div id="toast" role="status" aria-live="polite"></div>
-<dialog id="historyDialog"><div class="dialog-heading"><h2>修改历史查询</h2><button id="closeHistory" aria-label="关闭修改历史">×</button></div><div class="history-filters"><input id="historySearch" type="search" placeholder="单号、名字、修改内容关键词" aria-label="历史关键词"><label>修改起日<input id="historyFrom" type="date"></label><label>修改止日<input id="historyTo" type="date"></label><select id="historyAction" aria-label="历史操作类型"><option value="">全部操作</option><option>修改</option><option>新增</option><option>删除</option><option>提成设置</option><option>人员</option><option>核对事项</option></select><button id="historyReset">清除筛选</button><button id="historyReload">刷新历史</button></div><p class="muted">按修改时间筛选，关键词匹配修改前和修改后的内容。查询当前已加载记录，可加载更早历史；只读查看，不回滚数据。</p><p id="historyCount" role="status"></p><div id="historyList"></div><button id="historyMore" hidden>加载更早历史</button></dialog>
+<dialog id="historyDialog"><div class="dialog-heading"><h2>修改历史查询</h2><button id="closeHistory" aria-label="关闭修改历史">×</button></div><div class="history-filters"><input id="historySearch" type="search" placeholder="单号、名字、修改内容关键词" aria-label="历史关键词"><label>修改起日<input id="historyFrom" type="date"></label><label>修改止日<input id="historyTo" type="date"></label><select id="historyAction" aria-label="历史操作类型"><option value="">全部操作</option><option>修改</option><option>新增</option><option>删除</option><option>提成设置</option><option>当日汇率</option><option>人员</option><option>核对事项</option></select><button id="historyReset">清除筛选</button><button id="historyReload">刷新历史</button></div><p class="muted">按修改时间筛选，关键词匹配修改前和修改后的内容。查询当前已加载记录，可加载更早历史；只读查看，不回滚数据。</p><p id="historyCount" role="status"></p><div id="historyList"></div><button id="historyMore" hidden>加载更早历史</button></dialog>
 <dialog id="deleteDialog"><h2>确认删除这笔记录？</h2><p id="deleteDescription"></p><p class="muted">删除将影响每日、每月金额和提成；操作会记入修改历史并保留保存前快照。</p><div class="dialog-actions"><button id="cancelDelete" autofocus>取消，不删除</button><button id="confirmDelete" class="danger">确认删除</button></div></dialog>
 <script src="/store-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="module">function amountCents(value) {
   const [whole, fraction = ''] = String(value).split('.');
@@ -317,6 +320,7 @@ function updateSafety() {
   }
   for(const button of document.querySelectorAll('[data-new-daily],[data-add],[data-save-daily],[data-delete],[data-discard-daily],[data-switch],#newRecord,#addPerson,#sample,#restore,#rates,#rateShortcut'))
     button.disabled=editLocked||pending>0;
+  for(const el of document.querySelectorAll('[data-daily-rate],[data-save-daily-rate]'))el.disabled=editLocked||pending>0;
   cloudStatus();
   fitCanvasSpace();
 }
@@ -331,6 +335,7 @@ function setupSafety() {
     if(editLocked){
       const r=await api('edit-lock',{unlock:true});editSession=r.editSession;editLocked=false;
     }else{
+      if(dailyRateDrafts.size)throw Error('当日汇率尚未保存，请先保存，或按Esc取消修改');
       if([...dailyDrafts.values()].some(meaningfulDraft))throw Error('存在未保存草稿，请先保存，或用Esc还原后再上锁');
       await api('edit-lock',{editSession});editSession='';editLocked=true;
     }
@@ -440,6 +445,56 @@ function setupHistoryQuery(){
   $('historyMore').onclick=run(()=>loadHistoryQuery(true));
 }
 
+// Date-specific ledger metadata. Does not change transaction or commission amounts.
+const dailyRateDrafts=new Map();
+function validateDailyExchangeRates(values){
+  if(!values||typeof values!=='object'||Array.isArray(values))throw Error('当日汇率格式不正确');
+  for(const [day,value] of Object.entries(values)){
+    if(!monthDays(day.slice(0,7)).includes(day)||typeof value!=='string'||
+      !/^\d+(\.\d{1,8})?$/.test(value)||Number(value)<=0||Number(value)>9999999999)
+      throw Error('当日汇率须大于0，最多八位小数，日期须有效');
+  }
+}
+function dailyRateControl(day){
+  const value=dailyRateDrafts.get(day)??state.dailyExchangeRates?.[day]??'';
+  return `<span class="daily-rate-control"><label>当日汇率 <input class="daily-rate-input" data-daily-rate="${esc(day)}" aria-label="${esc(day)}当日汇率" type="text" inputmode="decimal" maxlength="19" placeholder="未设置" value="${esc(value)}"></label><button type="button" data-save-daily-rate="${esc(day)}">保存</button><span data-rate-status="${esc(day)}" role="status">${dailyRateDrafts.has(day)?'未保存':''}</span></span>`;
+}
+async function saveDailyExchangeRate(day){
+  requireEditing();
+  if(pending)throw Error('正在保存，请稍后再试');
+  if(!dailyRateDrafts.has(day))return;
+  const draft=dailyRateDrafts.get(day),value=draft.trim();
+  if(value)validateDailyExchangeRates({[day]:value});
+  await mutate(s=>{
+    s.dailyExchangeRates??={};
+    if(value)s.dailyExchangeRates[day]=value;
+    else delete s.dailyExchangeRates[day];
+  },()=>{if(dailyRateDrafts.get(day)===draft)dailyRateDrafts.delete(day);});
+  toast(value?'当日汇率已保存':'当日汇率已清除');
+}
+function setupDailyExchangeRate(){
+  $('canvas').addEventListener('input',event=>{
+    const el=event.target;if(!el.matches('[data-daily-rate]')||editLocked)return;
+    const day=el.dataset.dailyRate;
+    if(el.value===(state.dailyExchangeRates?.[day]??''))dailyRateDrafts.delete(day);
+    else dailyRateDrafts.set(day,el.value);
+    el.closest('.daily-rate-control').querySelector('[data-rate-status]').textContent=dailyRateDrafts.has(day)?'未保存':'';
+  });
+  $('canvas').addEventListener('click',run(async event=>{
+    const button=event.target.closest('[data-save-daily-rate]');
+    if(button)await saveDailyExchangeRate(button.dataset.saveDailyRate);
+  }));
+  $('canvas').addEventListener('keydown',run(async event=>{
+    const el=event.target;if(!el.matches('[data-daily-rate]'))return;
+    if(event.key==='Enter'){event.preventDefault();await saveDailyExchangeRate(el.dataset.dailyRate);}
+    if(event.key==='Escape'){
+      event.preventDefault();dailyRateDrafts.delete(el.dataset.dailyRate);
+      el.value=state.dailyExchangeRates?.[el.dataset.dailyRate]??'';
+      el.closest('.daily-rate-control').querySelector('[data-rate-status]').textContent='';
+    }
+  }));
+}
+
 const $ = id => document.getElementById(id);
 const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = value => (value / 100).toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2});
@@ -530,7 +585,7 @@ function expandedDailySheet(day, records) {
   const rows=[...records,...additions.map(d=>({id:d.id,date:d.date,person:d.person}))], t=totals(records,rates());
   return `<article class="daily-editor" id="sheet-${day}" data-day="${day}" aria-label="${day}每日编辑">
     <div class="daily-editor-heading"><div class="control-group"><button class="text-button" data-return-month>‹ 返回整月缩略图</button><h2>${day} 每日编辑</h2><span class="muted">${records.length} 单已保存</span></div><div class="daily-edit-controls"><div class="cell-edit-mode" role="group" aria-label="单元格编辑方式"><button data-cell-edit-mode="single" aria-pressed="false">单击编辑</button><button data-cell-edit-mode="double" aria-pressed="true">双击编辑</button></div><button id="dailyEditLock" class="daily-edit-lock" aria-pressed="true">已上锁 · 点击解锁</button></div><button data-new-daily="${day}" class="primary">＋ 添加一行</button></div>
-    <div class="daily-totals"><span>纽出 <b data-total="outgoing">${money(t.outgoing)}</b></span><span>纽进 <b data-total="incoming">${money(t.incoming)}</b></span><span>总金额 <b data-total="total">${money(t.total)}</b></span><span class="daily-commission">当日提成 <b data-total="commission">${commissionLabel(t)}</b></span><span class="daily-save-hint">解锁后双击编辑 · 离开或Enter保存</span></div>
+    <div class="daily-totals"><span>纽出 <b data-total="outgoing">${money(t.outgoing)}</b></span><span>纽进 <b data-total="incoming">${money(t.incoming)}</b></span><span>总金额 <b data-total="total">${money(t.total)}</b></span><span class="daily-commission">当日提成 <b data-total="commission">${commissionLabel(t)}</b></span>${dailyRateControl(day)}<span class="daily-save-hint">解锁后双击编辑 · 离开或Enter保存</span></div>
     <div class="daily-table-surface"><span class="table-lock-watermark" aria-hidden="true"><svg viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M32 61V40a28 28 0 0 1 56 0v21" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><rect x="16" y="59" width="88" height="68" rx="13" stroke="currentColor" stroke-width="9"/><circle cx="60" cy="89" r="7" fill="currentColor"/><path d="M60 95v13" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg></span><table class="daily-edit-table" aria-label="每日编辑表格"><colgroup><col class="row-number"><col class="customer-col"><col class="order-col"><col class="business-col"><col class="business-col"><col class="row-actions"></colgroup>
     <thead><tr><th class="row-index">#</th>${dailyFields.map(([,label])=>`<th scope="col">${label}</th>`).join('')}<th scope="col">操作</th></tr></thead>
     <tbody>${rows.map((row,i)=>{
@@ -829,7 +884,7 @@ window.addEventListener('beforeunload', event => {
     const row = state?.records.find(r => r.id === input.dataset.record);
     return row && input.value.trim() !== String(row[input.dataset.field]);
   });
-  if (pending || dirty || [...dailyDrafts.values()].some(meaningfulDraft) || ($('entryDialog').open && ($('order').value || $('amount').value))) {event.preventDefault(); event.returnValue='';}
+  if (pending || dailyRateDrafts.size || dirty || [...dailyDrafts.values()].some(meaningfulDraft) || ($('entryDialog').open && ($('order').value || $('amount').value))) {event.preventDefault(); event.returnValue='';}
 });
 // Static-host adapter: business data never leaves this browser.
 const webDB = await new Promise((resolve,reject)=>{
@@ -854,6 +909,7 @@ async function browserDocument(){
 function validateBrowserState(s){
   if(!s||!Array.isArray(s.people)||!s.people.length||!Array.isArray(s.records)||!s.rates||!Array.isArray(s.issues))throw Error('备份格式不正确');
   if(new Set(s.people).size!==s.people.length||s.people.some(p=>typeof p!=='string'||!p.trim()||p.length>50))throw Error('人员不能为空或重复');
+  if(s.dailyExchangeRates!==undefined)validateDailyExchangeRates(s.dailyExchangeRates);
   const ids=new Set(),keys=new Set();
   for(const r of s.records){
     if(!r.id||ids.has(r.id)||!s.people.includes(r.person)||!monthDays(String(r.date).slice(0,7)).includes(r.date)||!['纽进','纽出'].includes(r.kind))throw Error('记录编号、人员、日期或类型不正确');
@@ -872,7 +928,7 @@ function browserChanges(a,b){
     const before=old.get(id)||null,after=next.get(id)||null;
     if(JSON.stringify(before)!==JSON.stringify(after))changes.push({action:!before?'新增':!after?'删除':'修改',before,after});
   }
-  for(const [key,label] of [['people','人员'],['rates','提成设置'],['issues','核对事项']])
+  for(const [key,label] of [['people','人员'],['rates','提成设置'],['dailyExchangeRates','当日汇率'],['issues','核对事项']])
     if(JSON.stringify(a[key])!==JSON.stringify(b[key]))changes.push({action:label,before:a[key],after:b[key]});
   return changes;
 }
@@ -982,14 +1038,14 @@ const cloudClient=(()=>{try{return window.supabase?.createClient(
 let cloudUser=null,cloudReady=false,cloudRequestBusy=false,cloudSyncBusy=false,cloudCheckingSession=true;
 let cloudLoginHint='';
 let cloudLastError='';
-const dirtyCloudView=()=>pending>0||[...dailyDrafts.values()].some(meaningfulDraft)||
+const dirtyCloudView=()=>pending>0||dailyRateDrafts.size>0||[...dailyDrafts.values()].some(meaningfulDraft)||
   [...document.querySelectorAll('.daily-cell,.edit-cell')].some(el=>el.value!==el.defaultValue);
 function cloudStatus(){
   const unavailable=cloudCheckingSession||cloudRequestBusy||(cloudUser&&!cloudReady);
   for(const id of ['editLock','dailyEditLock'])if($(id))$(id).disabled=!!unavailable||pending>0;
   for(const id of ['backup','export'])$(id).disabled=!!unavailable||pending>0||exportBusy;
   if(unavailable)
-    for(const button of document.querySelectorAll('[data-new-daily],[data-add],[data-save-daily],[data-delete],[data-discard-daily],#newRecord,#restore,#sample,#addPerson,#backup,#export'))button.disabled=true;
+    for(const button of document.querySelectorAll('[data-daily-rate],[data-save-daily-rate],[data-new-daily],[data-add],[data-save-daily],[data-delete],[data-discard-daily],#newRecord,#restore,#sample,#addPerson,#backup,#export'))button.disabled=true;
   $('cloudLogin').disabled=cloudRequestBusy||cloudCheckingSession;
   $('cloudLogout').disabled=cloudRequestBusy||pending>0;
   $('cloudMigrate').disabled=cloudRequestBusy||pending>0||editLocked;
@@ -1162,6 +1218,7 @@ async function setupCloud(){
 
 setupSummaryWidget();
 setupSafety();
+setupDailyExchangeRate();
 (async () => {
   try {
     const localDoc=await browserDocument();
