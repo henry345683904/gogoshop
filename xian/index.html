@@ -33,10 +33,10 @@
 .daily-editor-heading{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:12px}
 .daily-editor-heading>.control-group{min-width:0;gap:10px}
 .daily-editor-heading>[data-new-daily]{justify-self:end}
-.daily-editor-heading>.daily-edit-lock{justify-self:center;padding:6px 17px;border:1px solid #dfba64;border-radius:7px;background:#fff1cd;color:#80530a;font-weight:650;font-size:12px;box-shadow:0 2px 5px #a771141a;white-space:nowrap}
-.daily-editor-heading>.daily-edit-lock:hover{background:#ffe5a0;border-color:#cda34a}
-.daily-editor-heading>.daily-edit-lock.unlocked{background:#087e77;color:#fff;border-color:#079184;box-shadow:none}
-.daily-editor-heading>.daily-edit-lock.unlocked:hover{background:#066b65;border-color:#066b65}
+.daily-editor-heading .daily-edit-lock{justify-self:center;padding:6px 17px;border:1px solid #dfba64;border-radius:7px;background:#fff1cd;color:#80530a;font-weight:650;font-size:12px;box-shadow:0 2px 5px #a771141a;white-space:nowrap}
+.daily-editor-heading .daily-edit-lock:hover{background:#ffe5a0;border-color:#cda34a}
+.daily-editor-heading .daily-edit-lock.unlocked{background:#087e77;color:#fff;border-color:#079184;box-shadow:none}
+.daily-editor-heading .daily-edit-lock.unlocked:hover{background:#066b65;border-color:#066b65}
 #editLock[hidden]{display:none!important}
 main{padding:10px 16px 0}.workspace-bar{margin-bottom:6px;gap:6px}.workspace-bar button,.workspace-bar select,.workspace-bar input{padding:5px 7px;font-size:11px}.workspace-bar #month{font-size:12px;max-width:135px}.workspace-bar #person{min-width:85px}.workspace-bar #prevMonth,.workspace-bar #nextMonth{font-size:17px;padding:4px 9px}.workspace-bar .save-state{font-size:10px}
 .safety-bar{display:flex;align-items:center;gap:9px;margin-bottom:7px;font-size:10px;color:#81918c}.safety-bar button{padding:4px 9px;font-size:10px}.safety-bar #editLock{background:#e9f3ed;color:#387b59;border-color:#caddcf}.safety-bar #editLock.unlocked{background:#fff4da;color:#a77114;border-color:#e6c883}.safety-bar #viewHistory{margin-left:auto}
@@ -64,6 +64,7 @@ footer #exportPath:empty{display:none}
 @media(max-width:650px){.monthly-summary{grid-template-columns:1fr 1fr;margin-bottom:10px}.monthly-summary .month-heading{grid-column:1/-1;flex-direction:row;justify-content:flex-start;align-items:center;gap:10px;padding:8px 65px 8px 11px;border-bottom:1px solid #edf2ee}.monthly-summary .metric{margin:5px 0;padding:1px 11px}.monthly-summary .metric strong{font-size:17px;line-height:22px;margin-top:1px}.monthly-summary .commission-metric{margin:0;padding:6px 11px}.monthly-summary .commission-metric strong{font-size:19px}.monthly-summary .commission-metric small{font-size:8px;margin-top:0}.summary-collapse{position:absolute;right:0;top:0;width:53px;height:37px;padding:3px 5px;font-size:10px;white-space:nowrap}.summary-bubble{width:72px;height:72px;padding:7px 4px}.summary-bubble>strong{max-width:64px;font-size:11px}}
 .safety-bar #editLock{background:#fff1cd;color:#80530a;border-color:#dfba64}.safety-bar #editLock:hover{background:#ffe5a0;border-color:#cda34a}.safety-bar #editLock.unlocked{background:#087e77;color:#fff;border-color:#079184}.safety-bar #editLock.unlocked:hover{background:#066b65;border-color:#066b65}
 .editing-locked .daily-cell,.editing-locked .edit-cell{caret-color:transparent;cursor:default;outline:none!important;box-shadow:none!important;opacity:1;-webkit-text-fill-color:currentColor}.editing-locked textarea.daily-cell{resize:none}.editing-locked .daily-cell:focus,.editing-locked .edit-cell:focus{background:transparent;outline:none!important;box-shadow:none!important}
+.daily-edit-controls{display:flex;align-items:center;justify-content:center;gap:10px}.cell-edit-mode{display:flex;align-items:center;padding:2px;background:#e7eeea;border:1px solid #d6e2d9;border-radius:6px;white-space:nowrap}.cell-edit-mode button{border:0;border-radius:4px;background:transparent;color:#7b8b81;font-size:10px;padding:5px 8px}.cell-edit-mode button[aria-pressed="true"]{background:white;color:#087e77;font-weight:650;box-shadow:0 1px 3px #244b3220}.daily-editor-heading>.control-group{flex-wrap:wrap}@media(max-width:700px){.daily-edit-controls{gap:6px}.cell-edit-mode button{padding:5px;font-size:10px}}
 </style></head>
 <body>
 <main>
@@ -282,6 +283,8 @@ function setupSummaryWidget() {
 }
 
 let editSession = '', editLocked = true, deleteTarget = null;
+let cellEditMode='double';
+try{cellEditMode=localStorage.getItem('xian-cell-edit-mode')==='single'?'single':'double';}catch{}
 function requireEditing() {if(editLocked)throw Error('当前已上锁，请先点击“解锁编辑”；解锁后双击单元格修改');}
 function updateSafety() {
   document.body.classList.toggle('editing-locked',editLocked);
@@ -289,6 +292,8 @@ function updateSafety() {
   $('editLock').setAttribute('aria-pressed',String(editLocked));
   $('editLock').classList.toggle('unlocked',!editLocked);
   const dailyLock=$('dailyEditLock');
+  for(const button of document.querySelectorAll('[data-cell-edit-mode]'))
+    button.setAttribute('aria-pressed',String(button.dataset.cellEditMode===cellEditMode));
   $('editLock').hidden=!!dailyLock;
   if(dailyLock){
     dailyLock.textContent=editLocked?'🔒 已上锁 · 点击解锁':'🔓 已解锁 · 点击上锁';
@@ -297,13 +302,16 @@ function updateSafety() {
     dailyLock.disabled=pending>0;
     dailyLock.onclick=()=>{if(!pending)$('editLock').click();};
   }
-  $('editHint').textContent=editLocked?'只读浏览，解锁后双击单元格才能修改':'双击单元格编辑，离开或Enter保存；刷新自动上锁';
+  const gesture=cellEditMode==='single'?'单击':'双击';
+  $('editHint').textContent=editLocked?`只读浏览，解锁后${gesture}单元格修改`:`${gesture}单元格编辑，离开或Enter保存；刷新自动上锁`;
+  const hint=document.querySelector('.daily-save-hint');
+  if(hint)hint.textContent=`解锁后${gesture}编辑 · 离开或Enter保存`;
   for(const input of document.querySelectorAll('.daily-cell,.edit-cell')) {
     if(editLocked&&document.activeElement===input)input.blur();
     input.disabled=editLocked;
     input.tabIndex=editLocked?-1:0;
     input.readOnly=true;input.classList.remove('editing-cell');
-    input.title=editLocked?'已上锁，请先解锁':'双击编辑此格';
+    input.title=editLocked?'已上锁，请先解锁':`${gesture}编辑此格`;
   }
   for(const button of document.querySelectorAll('[data-new-daily],[data-add],[data-save-daily],[data-delete],[data-discard-daily],[data-switch],#newRecord,#addPerson,#sample,#restore,#rates,#rateShortcut'))
     button.disabled=editLocked||pending>0;
@@ -326,11 +334,22 @@ function setupSafety() {
     }
     updateSafety();
   });
-  $('canvas').addEventListener('dblclick',event=>{
+  $('canvas').addEventListener('click',event=>{
+    const modeButton=event.target.closest('[data-cell-edit-mode]');
+    if(modeButton){
+      if(pending){toast('正在保存，请稍后切换编辑方式');return;}
+      cellEditMode=modeButton.dataset.cellEditMode==='single'?'single':'double';
+      try{localStorage.setItem('xian-cell-edit-mode',cellEditMode);}catch{}
+      updateSafety();return;
+    }
+    if(cellEditMode==='single')startCellEditing(event);
+  });
+  function startCellEditing(event){
     const input=event.target.closest('.daily-cell,.edit-cell');if(!input)return;
     if(editLocked){toast('当前已上锁，请先点击“解锁”按钮');return;}
     input.readOnly=false;input.classList.add('editing-cell');input.focus();input.select();
-  });
+  }
+  $('canvas').addEventListener('dblclick',event=>{if(cellEditMode==='double')startCellEditing(event);});
   $('canvas').addEventListener('focusout',event=>{
     if(event.target.matches('.daily-cell,.edit-cell')){
       event.target.readOnly=true;event.target.classList.remove('editing-cell');
@@ -450,7 +469,7 @@ function expandedDailySheet(day, records) {
   if (!records.length && !additions.length) {createDailyDraft(day); additions=[...dailyDrafts.values()].filter(d=>d.isNew&&d.person===person()&&d.date===day);}
   const rows=[...records,...additions.map(d=>({id:d.id,date:d.date,person:d.person}))], t=totals(records,rates());
   return `<article class="daily-editor" id="sheet-${day}" data-day="${day}" aria-label="${day}每日编辑">
-    <div class="daily-editor-heading"><div class="control-group"><button class="text-button" data-return-month>‹ 返回整月缩略图</button><h2>${day} 每日编辑</h2><span class="muted">${records.length} 单已保存</span></div><button id="dailyEditLock" class="daily-edit-lock" aria-pressed="true">已上锁 · 点击解锁</button><button data-new-daily="${day}" class="primary">＋ 添加一行</button></div>
+    <div class="daily-editor-heading"><div class="control-group"><button class="text-button" data-return-month>‹ 返回整月缩略图</button><h2>${day} 每日编辑</h2><span class="muted">${records.length} 单已保存</span></div><div class="daily-edit-controls"><div class="cell-edit-mode" role="group" aria-label="单元格编辑方式"><button data-cell-edit-mode="single" aria-pressed="false">单击编辑</button><button data-cell-edit-mode="double" aria-pressed="true">双击编辑</button></div><button id="dailyEditLock" class="daily-edit-lock" aria-pressed="true">已上锁 · 点击解锁</button></div><button data-new-daily="${day}" class="primary">＋ 添加一行</button></div>
     <div class="daily-totals"><span>纽出 <b data-total="outgoing">${money(t.outgoing)}</b></span><span>纽进 <b data-total="incoming">${money(t.incoming)}</b></span><span>总金额 <b data-total="total">${money(t.total)}</b></span><span class="daily-commission">当日提成 <b data-total="commission">${commissionLabel(t)}</b></span><span class="daily-save-hint">解锁后双击编辑 · 离开或Enter保存</span></div>
     <div class="daily-table-surface"><span class="table-lock-watermark" aria-hidden="true"><svg viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M32 61V40a28 28 0 0 1 56 0v21" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><rect x="16" y="59" width="88" height="68" rx="13" stroke="currentColor" stroke-width="9"/><circle cx="60" cy="89" r="7" fill="currentColor"/><path d="M60 95v13" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg></span><table class="daily-edit-table" aria-label="每日编辑表格"><colgroup><col class="row-number"><col class="customer-col"><col class="order-col"><col class="business-col"><col class="business-col"><col class="exchange-col"><col class="converted-col"><col class="report-col"><col class="row-actions"></colgroup>
     <thead><tr><th class="row-index">#</th>${dailyFields.map(([,label])=>`<th scope="col">${label}</th>`).join('')}<th scope="col">操作</th></tr></thead>
