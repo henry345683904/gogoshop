@@ -83,6 +83,19 @@ footer #exportPath:empty{display:none}
 .bank-transfer-parts{display:inline-flex;align-items:center;gap:3px}
 .bank-inline input[data-transfer-part=date]{width:51px;text-align:center;padding:5px 3px}
 .bank-inline input[data-transfer-part=time]{width:86px;padding:5px 3px}
+.daily-edit-table th,.daily-edit-table td{ text-align:center;vertical-align:middle }
+.daily-edit-table .daily-cell,.daily-edit-table .daily-cell[type=number],
+.daily-edit-table .bank-input{text-align:center}
+.daily-edit-table select.bank-input{text-align-last:center;padding-left:3px;padding-right:3px}
+.daily-edit-table .sending-bank-col{width:90px}
+.daily-edit-table td>select.bank-input{display:block;width:74px;max-width:calc(100% - 8px);height:26px;margin:4px auto}
+.bank-inline{gap:4px}
+.bank-inline select{width:84px;height:26px}
+.bank-transfer-parts{gap:2px}
+.bank-inline input[data-transfer-part=date]{width:46px;height:26px;padding:4px 2px}
+.bank-inline input[data-transfer-part=time]{width:70px;height:26px;padding:4px 2px}
+.bank-inline input[type=time]::-webkit-calendar-picker-indicator{display:none}
+.bank-inline textarea{height:26px;min-height:26px;padding:4px}
 </style></head>
 <body>
 <main>
