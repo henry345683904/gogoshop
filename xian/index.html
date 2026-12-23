@@ -102,6 +102,8 @@ footer #exportPath:empty{display:none}
 .bank-inline textarea[data-bank-field=bankNote]{border:0;border-radius:0;background:transparent;box-shadow:none;outline:none;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:none;min-width:85px;line-height:18px;align-self:center}
 .bank-inline textarea[data-bank-field=bankNote]:focus{background:#ffffff45;box-shadow:none;outline:none}
 .daily-edit-table textarea.bank-input[data-bank-field=bankNote]{text-align:left}
+.never-lock{font-size:11px;padding:6px 9px;white-space:nowrap}
+.never-lock[aria-pressed=true]{background:#daf1df;border-color:#65af79;color:#216b37;font-weight:700}
 </style></head>
 <body>
 <main>
@@ -112,7 +114,7 @@ footer #exportPath:empty{display:none}
     <div class="control-group"><select id="person" aria-label="人员"></select><button id="addPerson" title="新增人员">＋ 人员</button><span class="divider"></span><button id="prevMonth" aria-label="上个月">‹</button><input id="month" type="month" aria-label="月份"><button id="nextMonth" aria-label="下个月">›</button><span class="save-state" id="status" role="status">正在连接本机…</span></div>
     <div class="control-group workspace-actions"><button id="sample" title="请从本地工作台备份后使用恢复导入">历史导入说明</button><button id="openOutput">打开 Excel 文件夹</button><button id="rates">提成规则</button><button id="backup" title="自动保留保存前快照，建议定期备份到其他磁盘">备份</button><button id="restore">恢复</button><button id="export">导出 Excel</button><button class="primary" id="newRecord">＋ 记一笔</button></div>
   </div>
-  <div class="safety-bar"><button id="editLock" aria-pressed="true">已上锁 · 点击解锁</button><span id="editHint">只读浏览，解锁后双击单元格才能修改</span><button id="viewHistory">修改历史</button></div>
+  <div class="safety-bar"><button id="editLock" aria-pressed="true">已上锁 · 点击解锁</button><button id="neverLock" class="never-lock" aria-pressed="false">永不上锁</button><span id="editHint">只读浏览，解锁后双击单元格才能修改</span><button id="viewHistory">修改历史</button></div>
   <div id="issues"></div>
   <section class="monthly-summary" id="monthlySummary" aria-label="月度汇总">
     <div class="month-heading"><span class="eyebrow">MONTHLY OVERVIEW</span><h2 id="monthTitle">本月概览</h2><span id="monthCount" class="summary-note"></span></div>
@@ -345,6 +347,29 @@ function setupSummaryWidget() {
 
 let editSession = '', editLocked = true, deleteTarget = null;
 let cellEditMode='double';
+let neverLock=false,lockToggleBusy=false;
+try{neverLock=localStorage.getItem('xian-never-lock')==='true';}catch{}
+function rememberNeverLock(value){
+  neverLock=value;
+  try{localStorage.setItem('xian-never-lock',String(value));}catch{}
+}
+async function restorePersistentEditing(){
+  if(!neverLock||!editLocked||lockToggleBusy||pending)return;
+  lockToggleBusy=true;
+  try{
+    const r=await api('edit-lock',{unlock:true});
+    // Preference may have been cancelled while awaiting the server.
+    if(!neverLock){await api('edit-lock',{editSession:r.editSession});return;}
+    editSession=r.editSession;editLocked=false;
+  }finally{lockToggleBusy=false;updateSafety();}
+}
+const toggleNeverLock=run(async()=>{
+  if(pending||lockToggleBusy)throw Error('正在处理，请稍后操作');
+  if(neverLock){rememberNeverLock(false);updateSafety();return;}
+  rememberNeverLock(true);
+  try{await restorePersistentEditing();}
+  catch(error){rememberNeverLock(false);updateSafety();throw error;}
+});
 try{cellEditMode=localStorage.getItem('xian-cell-edit-mode')==='single'?'single':'double';}catch{}
 function requireEditing() {if(editLocked)throw Error('当前已上锁，请先点击“解锁编辑”；解锁后双击单元格修改');}
 function updateSafety() {
@@ -353,6 +378,15 @@ function updateSafety() {
   $('editLock').setAttribute('aria-pressed',String(editLocked));
   $('editLock').classList.toggle('unlocked',!editLocked);
   const dailyLock=$('dailyEditLock');
+  $('neverLock').hidden=!!dailyLock;
+  for(const id of ['neverLock','dailyNeverLock']){
+    const button=$(id);if(!button)continue;
+    button.textContent=neverLock?'✓ 永不上锁':'永不上锁';
+    button.setAttribute('aria-pressed',String(neverLock));
+    button.title='仅此浏览器记住设置；账号过期或连接异常仍禁止编辑';
+    button.disabled=pending>0||lockToggleBusy;
+    button.onclick=toggleNeverLock;
+  }
   for(const button of document.querySelectorAll('[data-cell-edit-mode]'))
     button.setAttribute('aria-pressed',String(button.dataset.cellEditMode===cellEditMode));
   $('editLock').hidden=!!dailyLock;
@@ -364,7 +398,7 @@ function updateSafety() {
     dailyLock.onclick=toggleEditLock;
   }
   const gesture=cellEditMode==='single'?'单击':'双击';
-  $('editHint').textContent=editLocked?`只读浏览，解锁后${gesture}单元格修改`:`${gesture}单元格编辑，离开或Enter保存；刷新自动上锁`;
+  $('editHint').textContent=editLocked?`只读浏览，解锁后${gesture}单元格修改`:`${gesture}单元格编辑，离开或Enter保存；${neverLock?'已开启永不上锁':'刷新自动上锁'}`;
   const hint=document.querySelector('.daily-save-hint');
   if(hint)hint.textContent=`解锁后${gesture}编辑 · 离开或Enter保存`;
   for(const input of document.querySelectorAll('.daily-cell,.edit-cell')) {
@@ -387,13 +421,14 @@ function requestDelete(row) {
   $('deleteDialog').showModal();$('cancelDelete').focus();
 }
 const toggleEditLock=run(async()=>{
+    if(lockToggleBusy)return;
     if(pending)throw Error('正在保存，请完成后再上锁');
     if(editLocked){
       const r=await api('edit-lock',{unlock:true});editSession=r.editSession;editLocked=false;
     }else{
       if(dailyRateDrafts.size)throw Error('当日汇率尚未保存，请先保存，或按Esc取消修改');
       if([...dailyDrafts.values()].some(meaningfulDraft))throw Error('存在未保存草稿，请先保存，或用Esc还原后再上锁');
-      await api('edit-lock',{editSession});editSession='';editLocked=true;
+      await api('edit-lock',{editSession});editSession='';editLocked=true;rememberNeverLock(false);
     }
     updateSafety();
   });
@@ -729,7 +764,7 @@ function expandedDailySheet(day, records) {
   if (!records.length && !additions.length) {createDailyDraft(day); additions=[...dailyDrafts.values()].filter(d=>d.isNew&&d.person===person()&&d.date===day);}
   const rows=[...records,...additions.map(d=>({id:d.id,date:d.date,person:d.person}))], t=totals(records,rates());
   return `<article class="daily-editor" id="sheet-${day}" data-day="${day}" aria-label="${day}每日编辑">
-    <div class="daily-editor-heading"><div class="control-group"><button class="text-button" data-return-month>‹ 返回整月缩略图</button><h2>${day} 每日编辑</h2><span class="muted">${records.length} 单已保存</span></div><div class="daily-edit-controls"><div class="cell-edit-mode" role="group" aria-label="单元格编辑方式"><button data-cell-edit-mode="single" aria-pressed="false">单击编辑</button><button data-cell-edit-mode="double" aria-pressed="true">双击编辑</button></div><button id="dailyEditLock" class="daily-edit-lock" aria-pressed="true">已上锁 · 点击解锁</button></div><button data-new-daily="${day}" class="primary">＋ 添加一行</button></div>
+    <div class="daily-editor-heading"><div class="control-group"><button class="text-button" data-return-month>‹ 返回整月缩略图</button><h2>${day} 每日编辑</h2><span class="muted">${records.length} 单已保存</span></div><div class="daily-edit-controls"><div class="cell-edit-mode" role="group" aria-label="单元格编辑方式"><button data-cell-edit-mode="single" aria-pressed="false">单击编辑</button><button data-cell-edit-mode="double" aria-pressed="true">双击编辑</button></div><button id="dailyEditLock" class="daily-edit-lock" aria-pressed="true">已上锁 · 点击解锁</button><button id="dailyNeverLock" class="never-lock" aria-pressed="false">永不上锁</button></div><button data-new-daily="${day}" class="primary">＋ 添加一行</button></div>
     <div class="daily-totals"><span>纽出 <b data-total="outgoing">${money(t.outgoing)}</b></span><span>纽进 <b data-total="incoming">${money(t.incoming)}</b></span><span>总金额 <b data-total="total">${money(t.total)}</b></span><span class="daily-commission">当日提成 <b data-total="commission">${commissionLabel(t)}</b></span>${dailyRateControl(day)}<span class="daily-save-hint">解锁后双击编辑 · 离开或Enter保存</span></div>
     <div class="daily-table-surface"><span class="table-lock-watermark" aria-hidden="true"><svg viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M32 61V40a28 28 0 0 1 56 0v21" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><rect x="16" y="59" width="88" height="68" rx="13" stroke="currentColor" stroke-width="9"/><circle cx="60" cy="89" r="7" fill="currentColor"/><path d="M60 95v13" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg></span><table class="daily-edit-table" aria-label="每日编辑表格"><colgroup><col class="row-number"><col class="customer-col"><col class="order-col"><col class="business-col"><col class="business-col"><col class="sending-bank-col"><col class="bank-remark-col"><col class="row-actions"></colgroup>
     <thead><tr><th class="row-index">#<span data-resize-column="0" class="column-resizer"></span></th>${[...dailyFields.map(([,label])=>label),'转出银行','备注','操作'].map((label,k)=>`<th scope="col">${label}<span data-resize-column="${k+1}" class="column-resizer"></span></th>`).join('')}</tr></thead>
@@ -1189,7 +1224,7 @@ const dirtyCloudView=()=>pending>0||dailyRateDrafts.size>0||[...dailyDrafts.valu
   [...document.querySelectorAll('.daily-cell,.edit-cell')].some(el=>el.value!==el.defaultValue);
 function cloudStatus(){
   const unavailable=cloudCheckingSession||cloudRequestBusy||(cloudUser&&!cloudReady);
-  for(const id of ['editLock','dailyEditLock'])if($(id))$(id).disabled=!!unavailable||pending>0;
+  for(const id of ['editLock','dailyEditLock','neverLock','dailyNeverLock'])if($(id))$(id).disabled=!!unavailable||pending>0;
   for(const id of ['backup','export'])$(id).disabled=!!unavailable||pending>0||exportBusy;
   if(unavailable)
     for(const button of document.querySelectorAll('[data-daily-rate],[data-save-daily-rate],[data-new-daily],[data-add],[data-save-daily],[data-delete],[data-discard-daily],#newRecord,#restore,#sample,#addPerson,#backup,#export'))button.disabled=true;
@@ -1290,7 +1325,8 @@ async function refreshCloud(quiet=false){
     if(!cloudUser||dirtyCloudView()||document.querySelector('dialog[open]'))return;
     if(doc.revision!==revision){
       validateBrowserState(doc.state);state=doc.state;revision=doc.revision;cloudLockView();render();
-      if(!quiet)toast('已读取其他设备的最新记录，并重新上锁');
+      await restorePersistentEditing();
+      if(!quiet)toast('已读取其他设备的最新记录');
     }else if(!quiet)toast('已经是云端最新记录');
     cloudLastError='';cloudStatus();
   }catch(error){cloudLastError='云端刷新失败，请检查网络';cloudStatus();if(!quiet)toast(error.message);}
@@ -1321,9 +1357,10 @@ async function setupCloud(){
       cloudUser=data.user;await activateCloud();$('cloudDialog').close();toast('已连接云端，同一账号可跨设备查看');
     }catch(error){$('cloudPassword').value='';$('cloudError').textContent=error.message;cloudStatus();}
     finally{clearTimeout(slowNotice);cloudRequestBusy=false;$('cloudSubmit').disabled=false;$('cloudSubmit').textContent='登录并查看';updateSafety();}
+    if(cloudReady)await restorePersistentEditing();
   });
   $('cloudRefresh').onclick=run(async()=>{
-    if(cloudUser&&!cloudReady){if(dirtyCloudView())throw Error('请先处理未保存输入');await activateCloud();}
+    if(cloudUser&&!cloudReady){if(dirtyCloudView())throw Error('请先处理未保存输入');await activateCloud();await restorePersistentEditing();}
     else await refreshCloud();
   });
   $('cloudLogout').onclick=run(async()=>{
@@ -1382,6 +1419,7 @@ setupBanks();
     render(); if (state.people.includes(view.person)) {$('person').value=view.person; render();}
     $('status').textContent='● 浏览器本地保存 · 未登录云端';
     await setupCloud();
+    await restorePersistentEditing();
   } catch (error) {$('status').className='save-state error'; $('status').textContent='连接失败'; toast('无法连接本地服务，请重新启动工作台：' + error.message);}
 })();
 </script>
