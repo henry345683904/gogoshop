@@ -1101,15 +1101,23 @@ async function setupCloud(){
   $('cloudDialog').addEventListener('cancel',e=>{if(cloudRequestBusy)e.preventDefault();});
   $('cloudForm').onsubmit=run(async event=>{
     event.preventDefault();
-    if(dirtyCloudView())throw Error('请先保存或取消当前草稿，再登录云端');
-    cloudRequestBusy=true;cloudStatus();$('cloudSubmit').disabled=true;$('cloudError').textContent='';
+    if(cloudRequestBusy)return;
+    $('cloudError').textContent='';
+    let slowNotice;
     try{
-      const {data,error}=await cloudClient.auth.signInWithPassword({email:xianLoginEmail($('cloudEmail').value),password:$('cloudPassword').value});
+      if(dirtyCloudView())throw Error('当前账本有未保存内容。请先关闭此窗口，保存或取消草稿，再登录；未保存内容不会被覆盖。');
+      const email=xianLoginEmail($('cloudEmail').value);
+      cloudRequestBusy=true;cloudStatus();$('cloudSubmit').disabled=true;
+      $('cloudSubmit').textContent='正在登录…';
+      $('cloudError').textContent='正在连接云端，请稍候…';
+      slowNotice=setTimeout(()=>{ $('cloudError').textContent='连接时间较长，请检查这台电脑的网络连接；请勿重复提交。'; },15000);
+      const {data,error}=await cloudClient.auth.signInWithPassword({email,password:$('cloudPassword').value});
       $('cloudPassword').value='';
       if(error)throw Error('登录失败：'+error.message);
+      $('cloudSubmit').textContent='正在读取账本…';
       cloudUser=data.user;await activateCloud();$('cloudDialog').close();toast('已连接云端，同一账号可跨设备查看');
     }catch(error){$('cloudPassword').value='';$('cloudError').textContent=error.message;cloudStatus();}
-    finally{cloudRequestBusy=false;$('cloudSubmit').disabled=false;updateSafety();}
+    finally{clearTimeout(slowNotice);cloudRequestBusy=false;$('cloudSubmit').disabled=false;$('cloudSubmit').textContent='登录并查看';updateSafety();}
   });
   $('cloudRefresh').onclick=run(async()=>{
     if(cloudUser&&!cloudReady){if(dirtyCloudView())throw Error('请先处理未保存输入');await activateCloud();}
