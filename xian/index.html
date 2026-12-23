@@ -68,7 +68,7 @@ footer #exportPath:empty{display:none}
 <body>
 <main>
 <div class="cloud-bar"><span id="cloudIdentity">尚未登录云端</span><button id="cloudLogin">登录云端</button><button id="cloudRefresh" hidden>同步刷新</button><button id="cloudMigrate" hidden>将当前设备旧账本导入云端</button><button id="cloudLogout" hidden>退出云端</button><span id="cloudMessage">同一账号登录可跨设备查看；旧账本不会自动上传。</span></div>
-<dialog id="cloudDialog"><div class="dialog-heading"><h2>登录云端账本</h2><button id="closeCloud" aria-label="关闭云端登录">×</button></div><p class="muted">使用已有 GO GO SHOP 账号的邮箱和密码。所有设备登录同一账号即可查看同一本账本。各账号账本相互隔离。</p><form id="cloudForm"><label for="cloudEmail">账号邮箱</label><input id="cloudEmail" type="email" autocomplete="username" required><label for="cloudPassword">密码</label><input id="cloudPassword" type="password" autocomplete="current-password" required><button type="submit" class="primary" id="cloudSubmit">登录并查看</button><p id="cloudError" role="status"></p></form><p class="muted">没有账号？先在商城注册账号；这里不会自动创建账号。登录前请确认设备可信。云端连接失败时禁止保存，避免误报同步成功。</p></dialog>
+<dialog id="cloudDialog"><div class="dialog-heading"><h2>提成工作台专用登录</h2><button id="closeCloud" aria-label="关闭云端登录">×</button></div><p class="muted">此工作台仅供专用账号 xian 使用。电脑、手机登录同一账号即可查看同一本云端账本，不需要输入邮箱。</p><form id="cloudForm"><label for="cloudEmail">登录账号</label><input id="cloudEmail" type="text" value="xian" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required><label for="cloudPassword">密码</label><input id="cloudPassword" type="password" autocomplete="current-password" required><button type="submit" class="primary" id="cloudSubmit">登录并查看</button><p id="cloudError" role="status"></p></form><p class="muted">不开放注册，其他商城账号不能访问此云端工作台。密码不写入网页源码；不要在公共设备上保存登录。原本地账本不会自动上传。</p></dialog>
 
   <div class="workspace-bar">
     <div class="control-group"><select id="person" aria-label="人员"></select><button id="addPerson" title="新增人员">＋ 人员</button><span class="divider"></span><button id="prevMonth" aria-label="上个月">‹</button><input id="month" type="month" aria-label="月份"><button id="nextMonth" aria-label="下个月">›</button><span class="save-state" id="status" role="status">正在连接本机…</span></div>
@@ -881,6 +881,12 @@ function downloadBrowserXlsx(records,rates,info){
   const url=URL.createObjectURL(zipFiles(files)),a=document.createElement('a');a.href=url;a.download=`${info.month}-提成月报.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
 
+// Public username mapping only. Passwords are never embedded in the application.
+const XIAN_ACCOUNT_EMAIL='xian@gogoshop.nz';
+function xianLoginEmail(username){
+  if(String(username).trim().toLowerCase()!=='xian')throw Error('此工作台仅支持专用账号 xian');
+  return XIAN_ACCOUNT_EMAIL;
+}
 // Cloud extension for static version. Isolated auth storage, no shared admin session.
 const cloudClient=(()=>{try{return window.supabase?.createClient(
   window.GOGO_SHOP_CONFIG?.supabaseUrl,
@@ -901,7 +907,7 @@ function cloudStatus(){
   $('cloudLogin').disabled=cloudRequestBusy||cloudCheckingSession;
   $('cloudLogout').disabled=cloudRequestBusy||pending>0;
   $('cloudMigrate').disabled=cloudRequestBusy||pending>0||editLocked;
-  const identity=cloudUser?`云端账号：${cloudUser.email}`:'尚未登录云端';
+  const identity=cloudUser?'云端账号：xian':'尚未登录云端';
   $('cloudIdentity').textContent=identity;
   $('cloudLogin').hidden=!!cloudUser;
   for(const id of ['cloudRefresh','cloudLogout'])$(id).hidden=!cloudUser;
@@ -923,7 +929,7 @@ async function cloudDocument(){
 }
 async function ensureCloudAccount(){
   const {data,error}=await cloudClient.auth.getSession();
-  if(error||data.session?.user?.id!==cloudUser?.id){
+  if(error||data.session?.user?.id!==cloudUser?.id||String(data.session?.user?.email).toLowerCase()!==XIAN_ACCOUNT_EMAIL){
     cloudReady=false;cloudLastError='当前登录账号已变化或过期，请保留未保存内容后刷新页面重新登录';
     cloudLockView();cloudStatus();throw Error(cloudLastError);
   }
@@ -1010,7 +1016,7 @@ async function setupCloud(){
     if(dirtyCloudView())throw Error('请先保存或取消当前草稿，再登录云端');
     cloudRequestBusy=true;cloudStatus();$('cloudSubmit').disabled=true;$('cloudError').textContent='';
     try{
-      const {data,error}=await cloudClient.auth.signInWithPassword({email:$('cloudEmail').value.trim(),password:$('cloudPassword').value});
+      const {data,error}=await cloudClient.auth.signInWithPassword({email:xianLoginEmail($('cloudEmail').value),password:$('cloudPassword').value});
       $('cloudPassword').value='';
       if(error)throw Error('登录失败：'+error.message);
       cloudUser=data.user;await activateCloud();$('cloudDialog').close();toast('已连接云端，同一账号可跨设备查看');
@@ -1037,7 +1043,7 @@ async function setupCloud(){
     const local=await browserDocument();
     if(!local.state.records.length)throw Error('此浏览器没有旧记录；本机Python版请先导出JSON备份，再使用恢复导入云端');
     if(state.records.length)throw Error('云端已有记录，为避免覆盖不自动合并。请先备份两端数据后再核对导入');
-    if(!confirm(`将当前浏览器 ${local.state.records.length} 笔记录（包括姓名、金额、报单内容）上传到账号 ${cloudUser.email} 的私有Supabase云端账本？原本地记录仍保留。`))return;
+    if(!confirm(`将当前浏览器 ${local.state.records.length} 笔记录（包括姓名、金额、报单内容）上传到专用账号 xian 的私有Supabase云端账本？原本地记录仍保留。`))return;
     await mutate(s=>{for(const key of Object.keys(s))delete s[key];Object.assign(s,structuredClone(local.state));});
     cloudStatus();toast('旧账本已迁移到当前账号云端，其他设备登录同一账号即可查看');
   });
