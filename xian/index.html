@@ -680,7 +680,31 @@ const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&
 const money = value => (value / 100).toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2});
 const localDate = () => {const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
 let state, revision, token, mode = 'month', zoom = 100, pending = 0, exportBusy = false, saveQueue = Promise.resolve(), toastTimer;
-const dailyDrafts = new Map();
+const dailyDrafts = new class extends Map{
+  delete(id){const result=super.delete(id);persistDailyDrafts();return result;}
+}();
+function draftStorageKey(){
+  return 'xian-daily-drafts-v1:'+(
+    typeof cloudUser!=='undefined'&&cloudUser?'cloud:'+cloudUser.id:'local');
+}
+function persistDailyDrafts(){
+  try{
+    const drafts=[...dailyDrafts.values()].filter(meaningfulDraft);
+    localStorage.setItem(draftStorageKey(),JSON.stringify(drafts));
+    return true;
+  }catch{toast('草稿自动保存失败：浏览器存储空间不足或不可用，请勿刷新，先备份输入内容');return false;}
+}
+function restoreDailyDrafts(){
+  try{
+    const drafts=JSON.parse(localStorage.getItem(draftStorageKey())||'[]');
+    for(const d of drafts){
+      if(!d||typeof d.id!=='string'||typeof d.person!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||!d.values||typeof d.values!=='object')continue;
+      const saved=state.records.find(r=>r.id===d.id);
+      if(saved&&JSON.stringify(dailyValues(saved))===JSON.stringify(d.values))continue;
+      dailyDrafts.set(d.id,{...d,isNew:!saved,values:{...dailyValues(),...d.values}});
+    }
+  }catch{toast('草稿读取失败，请勿清理浏览器数据');}
+}
 const person = () => $('person').value, month = () => $('month').value, selectedDay = () => $('selectedDay').value;
 const rates = () => monthlyTier(monthly());
 const monthly = () => state.records.filter(r => r.person === person() && r.date.startsWith(month()));
@@ -774,10 +798,10 @@ function expandedDailySheet(day, records) {
         <th class="row-index" scope="row">${i+1}<span class="row-resizer" data-resize-row="${esc(row.id)}"></span></th>${dailyFields.map(([field,label,type,max])=>{
           const shared=`class="daily-cell" data-daily-record="${esc(row.id)}" data-daily-field="${field}" aria-label="第${i+1}行${label}"`;
           return `<td>${type==='textarea'?`<textarea ${shared} rows="1" maxlength="${max}" placeholder="填写报单内容">${esc(values[field])}</textarea>`:`<input ${shared} type="${type}" value="${esc(values[field])}" ${max?`maxlength="${max}"`:''} ${type==='number'?`min="${field==='convertedAmount'?'0':field==='exchangeRate'?'.00000001':'.01'}" max="9999999999.99" step="${field==='exchangeRate'?'.00000001':'.01'}"`:''} placeholder="${field==='customerName'?'名字':field==='order'?'单号':''}">`}</td>`;
-        }).join('')}${bankEditor(row,values,i,day)}<td class="daily-row-tools"><button data-save-daily="${esc(row.id)}" title="${draft?'保存本行（当前未保存）':'已保存，可点击再次保存'}" aria-label="保存第${i+1}行" class="${draft&&meaningfulDraft(draft)?'unsaved-row':'saved-row'}">${draft&&meaningfulDraft(draft)?'保存':'✓'}</button><button class="remove-row" ${!state.records.some(r=>r.id===row.id)?`data-discard-daily="${esc(row.id)}"`:`data-delete="${esc(row.id)}"`} title="删除本行" aria-label="删除第${i+1}行">×</button></td></tr>`;
+        }).join('')}${bankEditor(row,values,i,day)}<td class="daily-row-tools"><button data-save-daily="${esc(row.id)}" title="${draft?'草稿已自动保存在当前浏览器，点击尝试保存为正式记录':'已保存，可点击再次保存'}" aria-label="保存第${i+1}行" class="${draft&&meaningfulDraft(draft)?'unsaved-row':'saved-row'}">${draft&&meaningfulDraft(draft)?'草稿':'✓'}</button><button class="remove-row" ${!state.records.some(r=>r.id===row.id)?`data-discard-daily="${esc(row.id)}"`:`data-delete="${esc(row.id)}"`} title="删除本行" aria-label="删除第${i+1}行">×</button></td></tr>`;
     }).join('')}</tbody></table></div>
     <button class="daily-add-row" data-new-daily="${day}">＋ 添加一行（不预留多余空白格）</button>
-    <div class="daily-editor-note">名字为客户名字，与顶部的提成人员分开保存。一行只填“纽出”或“纽进”其中一列。到账时间按自定义规则推算（非银行承诺），整点30分按后档；转出时间请填写银行当地时间。拖动表头右边缘调列宽，左侧行号下边缘调行高。</div>
+    <div class="daily-editor-note">输入即自动保存为当前浏览器草稿，刷新后恢复；补全单号和金额后计入业绩并同步云端。名字为客户名字，与顶部的提成人员分开保存。一行只填“纽出”或“纽进”其中一列。到账时间按自定义规则推算（非银行承诺），整点30分按后档；转出时间请填写银行当地时间。拖动表头右边缘调列宽，左侧行号下边缘调行高。</div>
   </article>`;
 }
 function addDailyRow(day) {
@@ -789,7 +813,11 @@ function addDailyRow(day) {
 async function commitDailyRow(id, explicit=false) {
   const draft=dailyDrafts.get(id); if (!draft) return true;
   const v={...draft.values}, version=draft.version;
-  if (!explicit && (!v.order.trim() || (!v.outgoing.trim() && !v.incoming.trim()))) return false;
+  if (!v.order.trim() || (!v.outgoing.trim() && !v.incoming.trim())){
+    const saved=persistDailyDrafts();
+    if(explicit&&saved)toast('已自动保存草稿，刷新后会恢复；补全单号和金额后计入业绩（草稿仅保存在当前浏览器）');
+    return false;
+  }
   const base=state.records.find(row=>row.id===id)||{id,person:draft.person,date:draft.date};
   const row=dailyRecord(v,base);
   await mutate(s=>{
@@ -973,7 +1001,7 @@ $('canvas').addEventListener('input',event=>{
   if(input.tagName==='TEXTAREA'){input.style.height='auto';input.style.height=Math.max(36,Math.min(360,input.scrollHeight))+'px';}
   input.classList.remove('invalid');
   const tr=input.closest('tr');tr.classList.add('has-draft');
-  const save=tr.querySelector('[data-save-daily]');save.textContent='保存';save.className='unsaved-row';save.title='本行有未保存修改';
+  const save=tr.querySelector('[data-save-daily]');save.textContent='草稿';save.className='unsaved-row';save.title='输入自动保存为当前浏览器草稿；补全单号和金额后计入业绩';
 });
 $('canvas').addEventListener('change',run(async event=>{
   const input=event.target;if(!input.matches('.daily-cell'))return;
@@ -1266,6 +1294,7 @@ async function activateCloud(){
   try{
     const doc=await cloudDocument();validateBrowserState(doc.state);
     state=doc.state;revision=doc.revision;dailyDrafts.clear();cloudReady=true;cloudLastError='';
+    restoreDailyDrafts();
     cloudLockView();render();cloudStatus();
   }catch(error){
     cloudLastError='云端连接失败，禁止编辑';
@@ -1370,6 +1399,7 @@ async function setupCloud(){
       const {error}=await cloudClient.auth.signOut({scope:'local'});if(error)throw error;
       cloudUser=null;cloudReady=false;cloudLastError='';const doc=await browserDocument();
       state=doc.state;revision=doc.revision;dailyDrafts.clear();cloudLockView();render();
+      restoreDailyDrafts();render();
       $('status').textContent='● 已退出云端 · 浏览器本地模式';$('localHint').textContent='仅当前浏览器 · 请定期备份';cloudStatus();
     }finally{cloudRequestBusy=false;updateSafety();}
   });
@@ -1404,6 +1434,12 @@ setupSummaryWidget();
 setupSafety();
 setupDailyExchangeRate();
 setupBanks();
+$('canvas').addEventListener('input',event=>{
+  if(!editLocked&&event.target.matches('.daily-cell,.bank-input'))persistDailyDrafts();
+});
+$('canvas').addEventListener('change',event=>{
+  if(!editLocked&&event.target.matches('.daily-cell,.bank-input'))persistDailyDrafts();
+});
 (async () => {
   try {
     const localDoc=await browserDocument();
@@ -1420,6 +1456,7 @@ setupBanks();
     $('status').textContent='● 浏览器本地保存 · 未登录云端';
     await setupCloud();
     await restorePersistentEditing();
+    restoreDailyDrafts();render();
   } catch (error) {$('status').className='save-state error'; $('status').textContent='连接失败'; toast('无法连接本地服务，请重新启动工作台：' + error.message);}
 })();
 </script>
