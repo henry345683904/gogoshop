@@ -96,6 +96,11 @@ footer #exportPath:empty{display:none}
 .bank-inline input[data-transfer-part=time]{width:70px;height:26px;padding:4px 2px}
 .bank-inline input[type=time]::-webkit-calendar-picker-indicator{display:none}
 .bank-inline textarea{height:26px;min-height:26px;padding:4px}
+.bank-input[data-bank-color=KIWIBANK]{background:#d9efc1;color:#345b16;border-color:#a1c481;font-weight:700}
+.bank-input[data-bank-color=BNZ]{background:#e1e5fa;color:#344786;border-color:#a9b5df;font-weight:700}
+.bank-input[data-bank-color=WESTPAC]{background:#fbe0e4;color:#9a263d;border-color:#e1a2ae;font-weight:700}
+.bank-inline textarea[data-bank-field=bankNote]{border:0;border-radius:0;background:transparent;box-shadow:none;outline:none;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:none;min-width:85px;line-height:18px;align-self:center}
+.bank-inline textarea[data-bank-field=bankNote]:focus{background:#ffffff45;box-shadow:none;outline:none}
 </style></head>
 <body>
 <main>
@@ -503,7 +508,7 @@ function bankEditor(row,values,index,day){
   const options=(banks,value)=>'<option value="">请选择</option>'+banks.map(b=>`<option${value===b?' selected':''}>${b}</option>`).join('');
   const date=values.transferAt?.slice(0,10)||bankDateChoices.get(row.id)||localDate();
   const time=values.transferAt?.slice(11,16)||'';
-  return `<td><select ${attrs('sendingBank')} data-bank-color="${esc(values.sendingBank)}">${options(['ANZ','ASB'],values.sendingBank)}</select></td><td class="bank-remark"><div class="bank-inline"><div class="bank-controls"><label title="到账银行"><span class="bank-field-label">到账银行</span><select ${attrs('receivingBank')}>${options(['ANZ','ASB','KIWIBANK','BNZ','WESTPAC'],values.receivingBank)}</select></label><label title="转出时间（银行当地时间）"><span class="bank-field-label">转出时间</span><span class="bank-transfer-parts" data-transfer-year="${esc(date.slice(0,4))}"><input ${attrs('transferAt','转出日期（月/日）')} data-transfer-part="date" type="text" inputmode="numeric" title="转出日期 ${esc(date)}（月/日）" placeholder="月/日" value="${esc(date.slice(5).replace('-','/'))}" maxlength="5"><input ${attrs('transferAt')} data-transfer-part="time" type="time" title="手动填写转出时间" value="${esc(time)}" step="60"></span></label></div><output class="bank-arrival" data-arrival="${esc(row.id)}">${esc(bankArrival(values))}</output><textarea ${attrs('bankNote')} rows="1" maxlength="2000" placeholder="文字备注">${esc(values.bankNote)}</textarea></div></td>`;
+  return `<td><select ${attrs('sendingBank')} data-bank-color="${esc(values.sendingBank)}">${options(['ANZ','ASB'],values.sendingBank)}</select></td><td class="bank-remark"><div class="bank-inline"><div class="bank-controls"><label title="到账银行"><span class="bank-field-label">到账银行</span><select ${attrs('receivingBank')} data-bank-color="${esc(values.receivingBank)}">${options(['ANZ','ASB','KIWIBANK','BNZ','WESTPAC'],values.receivingBank)}</select></label><label title="转出时间（银行当地时间）"><span class="bank-field-label">转出时间</span><span class="bank-transfer-parts" data-transfer-year="${esc(date.slice(0,4))}"><input ${attrs('transferAt','转出日期（月/日）')} data-transfer-part="date" type="text" inputmode="numeric" title="转出日期 ${esc(date)}（月/日）" placeholder="月/日" value="${esc(date.slice(5).replace('-','/'))}" maxlength="5"><input ${attrs('transferAt')} data-transfer-part="time" type="time" title="手动填写转出时间" value="${esc(time)}" step="60"></span></label></div><output class="bank-arrival" data-arrival="${esc(row.id)}">${esc(bankArrival(values))}</output><textarea ${attrs('bankNote')} rows="1" maxlength="2000" placeholder="文字备注">${esc(values.bankNote)}</textarea></div></td>`;
 }
 function bankInputValue(el,strict=false){
   if(!el.dataset.transferPart)return el.value;
@@ -520,7 +525,15 @@ function bankInputValue(el,strict=false){
   // Date defaults are UI-only: never invent midnight or the current time.
   return timeInput.value?date+'T'+timeInput.value:'';
 }
+function fitBankNote(el){
+  el.style.height='auto';
+  el.style.height=Math.max(26,el.scrollHeight)+'px';
+}
+function fitBankNotes(){
+  for(const el of $('canvas').querySelectorAll('textarea[data-bank-field=bankNote]'))fitBankNote(el);
+}
 function setupBanks(){
+  window.addEventListener('resize',fitBankNotes);
   $('canvas').addEventListener('change',run(async event=>{
     const el=event.target;if(!el.matches('.bank-input'))return;
     requireEditing();
@@ -530,13 +543,14 @@ function setupBanks(){
     let draft=dailyDrafts.get(id);
     if(!draft){if(!row)return;draft={id,person:row.person,date:row.date,values:dailyValues(row),version:0,isNew:false};dailyDrafts.set(id,draft);}
     draft.values[el.dataset.bankField]=value;draft.version++;
-    if(el.dataset.bankField==='sendingBank')el.dataset.bankColor=el.value;
+    if(['sendingBank','receivingBank'].includes(el.dataset.bankField))el.dataset.bankColor=el.value;
     const out=[...$('canvas').querySelectorAll('[data-arrival]')].find(x=>x.dataset.arrival===id);
     if(out)out.textContent=bankArrival(draft.values);
     await commitDailyRow(id);
   }));
   $('canvas').addEventListener('input',event=>{
     const el=event.target;if(!el.matches('.bank-input')||editLocked)return;
+    if(el.dataset.bankField==='bankNote')fitBankNote(el);
     const value=bankInputValue(el);
     if(value===null||(el.dataset.transferPart==='date'&&!value))return;
     const id=el.dataset.bankRecord,row=state.records.find(r=>r.id===id);
@@ -554,7 +568,7 @@ function setupBanks(){
       if(col){const next=Math.max(45,width+e.clientX-start);col.style.width=next+'px';table.style.width=Math.max(600,tableWidth+next-width)+'px';table.style.minWidth=table.style.width;}
       else{tr.style.height=Math.max(30,height+e.clientY-startY)+'px';}
     };
-    const end=()=>{handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',end);handle.removeEventListener('pointercancel',end);saveTableSize(table);};
+    const end=()=>{handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',end);handle.removeEventListener('pointercancel',end);saveTableSize(table);fitBankNotes();};
     handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',end);handle.addEventListener('pointercancel',end);
   });
   $('canvas').addEventListener('dblclick',event=>{
@@ -765,6 +779,7 @@ function renderCanvas(records) {
     : '<div class="board-empty">请先选择有效月份。<br>从“记一笔”开始录入，画布会自动生成对应日期表格。</div>';
   syncView();
   restoreTableSize();
+  fitBankNotes();
   for(const textarea of $('canvas').querySelectorAll('.daily-cell[data-daily-field="reportText"]')){
     textarea.style.height='auto';textarea.style.height=Math.max(36,Math.min(360,textarea.scrollHeight))+'px';
   }
