@@ -67,6 +67,7 @@ footer #exportPath:empty{display:none}
 .daily-edit-controls{display:flex;align-items:center;justify-content:center;gap:10px}.cell-edit-mode{display:flex;align-items:center;padding:2px;background:#e7eeea;border:1px solid #d6e2d9;border-radius:6px;white-space:nowrap}.cell-edit-mode button{border:0;border-radius:4px;background:transparent;color:#7b8b81;font-size:10px;padding:5px 8px}.cell-edit-mode button[aria-pressed="true"]{background:white;color:#087e77;font-weight:650;box-shadow:0 1px 3px #244b3220}.daily-editor-heading>.control-group{flex-wrap:wrap}@media(max-width:700px){.daily-edit-controls{gap:6px}.cell-edit-mode button{padding:5px;font-size:10px}}
 .history-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:12px 0}.history-filters label{display:flex;flex-direction:column;gap:4px;font-size:10px;color:#7a8b80}.history-filters input,.history-filters select,.history-filters button{font-size:11px;padding:7px 9px}.history-filters #historySearch{min-width:210px;flex:1}.history-filters input[type=date]{max-width:150px}#historyCount{font-size:11px;color:#54806c;margin:8px 0}#historyMore{display:block;margin:12px auto;font-size:12px}#historyMore[hidden]{display:none!important}
 .daily-edit-table .customer-col{width:30%}.daily-edit-table .order-col{width:17%}.daily-edit-table .business-col{width:22%}.canvas-grid.single{min-width:900px}
+.daily-edit-table .customer-col{width:155px}.daily-edit-table .order-col{width:85px}.daily-edit-table .business-col{width:130px}.daily-edit-table .sending-bank-col{width:120px}.daily-edit-table .bank-remark-col{width:410px}.canvas-grid.single{min-width:1230px}.daily-edit-table th{position:relative}.column-resizer{position:absolute;right:-3px;top:0;bottom:0;width:8px;cursor:col-resize;touch-action:none;z-index:5}.column-resizer:hover{background:#128b7c66}.row-resizer{position:absolute;bottom:-3px;left:0;right:0;height:8px;cursor:row-resize;touch-action:none;z-index:4}.row-resizer:hover{background:#128b7c66}.bank-input{font:inherit;font-size:11px;max-width:100%;border:1px solid #b9d2bf;border-radius:4px;padding:5px 6px;background:#f7fbf5;color:#294f36}.bank-input:disabled{opacity:1;color:#55725b;cursor:default}.daily-edit-table td>select.bank-input{margin:7px;width:calc(100% - 14px)}.bank-input[data-bank-color=ANZ]{background:#dceefa;color:#07558c;border-color:#8ebcd9;font-weight:700}.bank-input[data-bank-color=ASB]{background:#fff0b0;color:#705200;border-color:#d7bf64;font-weight:700}.bank-remark{padding:6px!important}.bank-controls{display:flex;gap:8px;flex-wrap:wrap}.bank-controls label{font-size:9px;color:#66816b;display:flex;flex-direction:column;gap:3px}.bank-controls input{max-width:190px}.bank-arrival{display:block;color:#24774e;font-size:11px;margin:5px 0}.bank-remark textarea{display:block;width:100%;min-height:28px;resize:vertical}.daily-edit-table tbody th.row-index{position:relative}
 
 .daily-rate-control{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}.daily-rate-control label{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.daily-rate-input{width:110px;padding:4px 7px;font-size:12px;color:#087e77;font-weight:600}.daily-rate-control button{padding:4px 8px;font-size:10px}.daily-rate-control [role=status]{font-size:10px;color:#a37524}.daily-rate-input:disabled{opacity:1;background:#f5f8f5;color:#668273}.daily-rate-control button:disabled{cursor:default}
 @media(max-width:650px){.daily-totals{max-width:calc(100vw - 58px);gap:10px 14px}.daily-rate-control{margin-right:8px}}
@@ -155,6 +156,10 @@ function dailyValues(row = {}) {
     exchangeRate: String(row.exchangeRate ?? ''),
     convertedAmount: String(row.convertedAmount ?? ''),
     reportText: String(row.reportText ?? ''),
+    sendingBank:String(row.sendingBank??''),
+    receivingBank:String(row.receivingBank??''),
+    transferAt:String(row.transferAt??''),
+    bankNote:String(row.bankNote??''),
   };
 }
 function dailyRecord(values, base) {
@@ -170,8 +175,28 @@ function dailyRecord(values, base) {
   if (v.convertedAmount && (!/^\d+(\.\d{1,2})?$/.test(v.convertedAmount) || Number(v.convertedAmount) > 9999999999.99))
     throw Error('金额须为非负数字，最多两位小数；也可以留空');
   if (v.reportText.length > 6000) throw Error('生成报单模式最多6000字');
+  for(const key of ['sendingBank','receivingBank','transferAt','bankNote'])v[key]??='';
+  if(v.sendingBank&&!['ANZ','ASB'].includes(v.sendingBank))throw Error('转出银行请选择ANZ或ASB');
+  if(v.receivingBank&&!['ANZ','ASB','KIWIBANK','BNZ','WESTPAC'].includes(v.receivingBank))throw Error('到账银行无效');
+  if(v.transferAt&&!validTransferAt(v.transferAt))throw Error('请填写有效转出日期时间');
+  if(v.bankNote.length>2000)throw Error('备注最多2000字');
   return {...base, order:v.order, kind:v.outgoing ? '纽出' : '纽进', amount,
-    customerName:v.customerName, exchangeRate:v.exchangeRate, convertedAmount:v.convertedAmount, reportText:v.reportText};
+    customerName:v.customerName, exchangeRate:v.exchangeRate, convertedAmount:v.convertedAmount, reportText:v.reportText,
+    sendingBank:v.sendingBank,receivingBank:v.receivingBank,transferAt:v.transferAt,bankNote:v.bankNote};
+}
+function validTransferAt(value){
+  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))return false;
+  const [day,time]=value.split('T');return monthDays(day.slice(0,7)).includes(day)&&Number(time.slice(0,2))<24&&Number(time.slice(3))<60;
+}
+function bankArrival(values){
+  const {sendingBank,receivingBank,transferAt}=values;
+  if(!sendingBank||!receivingBank)return '请选择转出／到账银行';
+  if(sendingBank===receivingBank)return '实时到账';
+  if(!validTransferAt(transferAt||''))return '请填写转出时间';
+  const [y,m,d,h,min]=transferAt.split(/[-T:]/).map(Number);
+  const at=new Date(Date.UTC(y,m-1,d,h+(min<30?1:2),receivingBank==='WESTPAC'?40:10));
+  const date=`${at.getUTCFullYear()}-${String(at.getUTCMonth()+1).padStart(2,'0')}-${String(at.getUTCDate()).padStart(2,'0')}`;
+  return `预计 ${date} ${String(at.getUTCHours()).padStart(2,'0')}:${String(at.getUTCMinutes()).padStart(2,'0')} 到账`;
 }
 
 // View-only widget. This module never reads or writes financial records.
@@ -208,6 +233,7 @@ function syncSummaryValues() {
   $('bubbleCommission').textContent = value;
   $('summaryBubble').setAttribute('aria-label', `展开${monthLabel}月度汇总，本月提成${value}。可拖动，或用方向键移动位置`);
   $('summaryBubble').title = `${monthLabel} · 本月提成 ${value}\n拖动移动，点击展开；方向键移动，Home恢复默认位置`;
+  cloudStatus();
   fitCanvasSpace();
 }
 function setSummaryCollapsed(collapsed, focus = false) {
@@ -320,8 +346,8 @@ function updateSafety() {
   }
   for(const button of document.querySelectorAll('[data-new-daily],[data-add],[data-save-daily],[data-delete],[data-discard-daily],[data-switch],#newRecord,#addPerson,#sample,#restore,#rates,#rateShortcut'))
     button.disabled=editLocked||pending>0;
+  for(const input of document.querySelectorAll('.bank-input')){input.disabled=editLocked;input.tabIndex=editLocked?-1:0;}
   for(const el of document.querySelectorAll('[data-daily-rate],[data-save-daily-rate]'))el.disabled=editLocked||pending>0;
-  cloudStatus();
   fitCanvasSpace();
 }
 function requestDelete(row) {
@@ -410,7 +436,7 @@ function renderHistoryQuery(){
   if(query.from&&query.to&&query.from>query.to){$('historyCount').textContent='起始日期不能晚于截止日期';$('historyList').innerHTML='';return;}
   const found=selectHistory(historyEntries,query),count=found.reduce((n,e)=>n+e.changes.length,0);
   $('historyCount').textContent=`已加载 ${historyEntries.length} 次保存，匹配 ${found.length} 次／${count} 项操作${historyHasMore?'；还有更早历史，点击下方继续加载':'（当前数据源已返回的全部范围）'}`;
-  const labels={customerName:'名字',order:'单号',amount:'业务金额',kind:'类型',date:'业务日期',person:'提成人员',exchangeRate:'汇率',convertedAmount:'金额',reportText:'报单内容'};
+  const labels={customerName:'名字',order:'单号',amount:'业务金额',kind:'类型',date:'业务日期',person:'提成人员',exchangeRate:'汇率',convertedAmount:'金额',reportText:'报单内容',sendingBank:'转出银行',receivingBank:'到账银行',transferAt:'转出时间',bankNote:'备注'};
   const display=v=>v===undefined||v===null?'（空）':typeof v==='object'?JSON.stringify(v):String(v);
   $('historyList').innerHTML=found.length?found.map(entry=>`<details class="history-entry"><summary>${esc(entry.time)} · 第${entry.revision}次 · ${entry.changes.length}项 · ${esc(entry.source)}</summary>${entry.changes.map(change=>{
     const a=change.before,b=change.after,row=b||a;
@@ -443,6 +469,62 @@ function setupHistoryQuery(){
   $('historyReset').onclick=()=>{for(const id of ['historySearch','historyFrom','historyTo','historyAction'])$(id).value='';renderHistoryQuery();};
   $('historyReload').onclick=run(()=>loadHistoryQuery());
   $('historyMore').onclick=run(()=>loadHistoryQuery(true));
+}
+
+function bankEditor(row,values,index,day){
+  const attrs=field=>`class="bank-input" data-bank-record="${esc(row.id)}" data-bank-field="${field}" aria-label="第${index+1}行${({sendingBank:'转出银行',receivingBank:'到账银行',transferAt:'转出时间',bankNote:'备注'})[field]}"`;
+  const options=(banks,value)=>'<option value="">请选择</option>'+banks.map(b=>`<option${value===b?' selected':''}>${b}</option>`).join('');
+  return `<td><select ${attrs('sendingBank')} data-bank-color="${esc(values.sendingBank)}">${options(['ANZ','ASB'],values.sendingBank)}</select></td><td class="bank-remark"><div class="bank-controls"><label>到账银行<select ${attrs('receivingBank')}>${options(['ANZ','ASB','KIWIBANK','BNZ','WESTPAC'],values.receivingBank)}</select></label><label>转出时间<input ${attrs('transferAt')} type="datetime-local" value="${esc(values.transferAt)}" step="60"></label></div><output class="bank-arrival" data-arrival="${esc(row.id)}">${esc(bankArrival(values))}</output><textarea ${attrs('bankNote')} rows="1" maxlength="2000" placeholder="文字备注">${esc(values.bankNote)}</textarea></td>`;
+}
+function setupBanks(){
+  $('canvas').addEventListener('change',run(async event=>{
+    const el=event.target;if(!el.matches('.bank-input'))return;
+    requireEditing();
+    const id=el.dataset.bankRecord,row=state.records.find(r=>r.id===id);
+    let draft=dailyDrafts.get(id);
+    if(!draft){if(!row)return;draft={id,person:row.person,date:row.date,values:dailyValues(row),version:0,isNew:false};dailyDrafts.set(id,draft);}
+    draft.values[el.dataset.bankField]=el.value;draft.version++;
+    if(el.dataset.bankField==='sendingBank')el.dataset.bankColor=el.value;
+    const out=[...$('canvas').querySelectorAll('[data-arrival]')].find(x=>x.dataset.arrival===id);
+    if(out)out.textContent=bankArrival(draft.values);
+    await commitDailyRow(id);
+  }));
+  $('canvas').addEventListener('input',event=>{
+    const el=event.target;if(!el.matches('.bank-input')||editLocked)return;
+    const id=el.dataset.bankRecord,row=state.records.find(r=>r.id===id);
+    let draft=dailyDrafts.get(id);
+    if(!draft&&row){draft={id,person:row.person,date:row.date,values:dailyValues(row),version:0,isNew:false};dailyDrafts.set(id,draft);}
+    if(draft){draft.values[el.dataset.bankField]=el.value;draft.version++;}
+  });
+  $('canvas').addEventListener('pointerdown',event=>{
+    const handle=event.target.closest('[data-resize-column],[data-resize-row]');if(!handle)return;
+    event.preventDefault();const table=handle.closest('table'),tr=handle.closest('tr'),start=event.clientX,startY=event.clientY,index=Number(handle.dataset.resizeColumn);
+    const col=handle.hasAttribute('data-resize-column')?table.querySelectorAll('col')[index]:null;
+    const width=col?handle.parentElement.getBoundingClientRect().width:0,height=tr.getBoundingClientRect().height,tableWidth=table.getBoundingClientRect().width;
+    handle.setPointerCapture(event.pointerId);
+    const move=e=>{
+      if(col){const next=Math.max(45,width+e.clientX-start);col.style.width=next+'px';table.style.width=Math.max(600,tableWidth+next-width)+'px';table.style.minWidth=table.style.width;}
+      else{tr.style.height=Math.max(30,height+e.clientY-startY)+'px';}
+    };
+    const end=()=>{handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',end);handle.removeEventListener('pointercancel',end);saveTableSize(table);};
+    handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',end);handle.addEventListener('pointercancel',end);
+  });
+  $('canvas').addEventListener('dblclick',event=>{
+    const handle=event.target.closest('[data-resize-column]');if(!handle)return;
+    const table=handle.closest('table');for(const col of table.querySelectorAll('col'))col.style.width='';
+    table.style.width='';table.style.minWidth='';saveTableSize(table);
+  });
+}
+function saveTableSize(table){
+  try{localStorage.setItem('xian-table-size-v1',JSON.stringify({cols:[...table.querySelectorAll('col')].map(c=>c.style.width),width:table.style.width,rows:[...table.querySelectorAll('tbody tr')].map(r=>[r.dataset.dailyRow,r.style.height])}));}catch{}
+}
+function restoreTableSize(){
+  const table=$('canvas').querySelector('.daily-edit-table');if(!table)return;
+  try{const saved=JSON.parse(localStorage.getItem('xian-table-size-v1')||'null');if(!saved)return;
+    [...table.querySelectorAll('col')].forEach((c,i)=>{if(/^\d+(\.\d+)?px$/.test(saved.cols?.[i]||''))c.style.width=saved.cols[i];});
+    if(/^\d+(\.\d+)?px$/.test(saved.width||'')){table.style.width=saved.width;table.style.minWidth=saved.width;}
+    const rows=new Map(saved.rows||[]);for(const tr of table.querySelectorAll('tbody tr'))if(/^\d+(\.\d+)?px$/.test(rows.get(tr.dataset.dailyRow)||''))tr.style.height=rows.get(tr.dataset.dailyRow);
+  }catch{}
 }
 
 // Date-specific ledger metadata. Does not change transaction or commission amounts.
@@ -586,18 +668,18 @@ function expandedDailySheet(day, records) {
   return `<article class="daily-editor" id="sheet-${day}" data-day="${day}" aria-label="${day}每日编辑">
     <div class="daily-editor-heading"><div class="control-group"><button class="text-button" data-return-month>‹ 返回整月缩略图</button><h2>${day} 每日编辑</h2><span class="muted">${records.length} 单已保存</span></div><div class="daily-edit-controls"><div class="cell-edit-mode" role="group" aria-label="单元格编辑方式"><button data-cell-edit-mode="single" aria-pressed="false">单击编辑</button><button data-cell-edit-mode="double" aria-pressed="true">双击编辑</button></div><button id="dailyEditLock" class="daily-edit-lock" aria-pressed="true">已上锁 · 点击解锁</button></div><button data-new-daily="${day}" class="primary">＋ 添加一行</button></div>
     <div class="daily-totals"><span>纽出 <b data-total="outgoing">${money(t.outgoing)}</b></span><span>纽进 <b data-total="incoming">${money(t.incoming)}</b></span><span>总金额 <b data-total="total">${money(t.total)}</b></span><span class="daily-commission">当日提成 <b data-total="commission">${commissionLabel(t)}</b></span>${dailyRateControl(day)}<span class="daily-save-hint">解锁后双击编辑 · 离开或Enter保存</span></div>
-    <div class="daily-table-surface"><span class="table-lock-watermark" aria-hidden="true"><svg viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M32 61V40a28 28 0 0 1 56 0v21" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><rect x="16" y="59" width="88" height="68" rx="13" stroke="currentColor" stroke-width="9"/><circle cx="60" cy="89" r="7" fill="currentColor"/><path d="M60 95v13" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg></span><table class="daily-edit-table" aria-label="每日编辑表格"><colgroup><col class="row-number"><col class="customer-col"><col class="order-col"><col class="business-col"><col class="business-col"><col class="row-actions"></colgroup>
-    <thead><tr><th class="row-index">#</th>${dailyFields.map(([,label])=>`<th scope="col">${label}</th>`).join('')}<th scope="col">操作</th></tr></thead>
+    <div class="daily-table-surface"><span class="table-lock-watermark" aria-hidden="true"><svg viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M32 61V40a28 28 0 0 1 56 0v21" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><rect x="16" y="59" width="88" height="68" rx="13" stroke="currentColor" stroke-width="9"/><circle cx="60" cy="89" r="7" fill="currentColor"/><path d="M60 95v13" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg></span><table class="daily-edit-table" aria-label="每日编辑表格"><colgroup><col class="row-number"><col class="customer-col"><col class="order-col"><col class="business-col"><col class="business-col"><col class="sending-bank-col"><col class="bank-remark-col"><col class="row-actions"></colgroup>
+    <thead><tr><th class="row-index">#<span data-resize-column="0" class="column-resizer"></span></th>${[...dailyFields.map(([,label])=>label),'转出银行','备注','操作'].map((label,k)=>`<th scope="col">${label}<span data-resize-column="${k+1}" class="column-resizer"></span></th>`).join('')}</tr></thead>
     <tbody>${rows.map((row,i)=>{
       const draft=dailyDrafts.get(row.id), values=draft?.values||dailyValues(row);
       return `<tr data-daily-row="${esc(row.id)}" class="${draft&&meaningfulDraft(draft)?'has-draft':''}">
-        <th class="row-index" scope="row">${i+1}</th>${dailyFields.map(([field,label,type,max])=>{
+        <th class="row-index" scope="row">${i+1}<span class="row-resizer" data-resize-row="${esc(row.id)}"></span></th>${dailyFields.map(([field,label,type,max])=>{
           const shared=`class="daily-cell" data-daily-record="${esc(row.id)}" data-daily-field="${field}" aria-label="第${i+1}行${label}"`;
           return `<td>${type==='textarea'?`<textarea ${shared} rows="1" maxlength="${max}" placeholder="填写报单内容">${esc(values[field])}</textarea>`:`<input ${shared} type="${type}" value="${esc(values[field])}" ${max?`maxlength="${max}"`:''} ${type==='number'?`min="${field==='convertedAmount'?'0':field==='exchangeRate'?'.00000001':'.01'}" max="9999999999.99" step="${field==='exchangeRate'?'.00000001':'.01'}"`:''} placeholder="${field==='customerName'?'名字':field==='order'?'单号':''}">`}</td>`;
-        }).join('')}<td class="daily-row-tools"><button data-save-daily="${esc(row.id)}" title="${draft?'保存本行（当前未保存）':'已保存，可点击再次保存'}" aria-label="保存第${i+1}行" class="${draft&&meaningfulDraft(draft)?'unsaved-row':'saved-row'}">${draft&&meaningfulDraft(draft)?'保存':'✓'}</button><button class="remove-row" ${!state.records.some(r=>r.id===row.id)?`data-discard-daily="${esc(row.id)}"`:`data-delete="${esc(row.id)}"`} title="删除本行" aria-label="删除第${i+1}行">×</button></td></tr>`;
+        }).join('')}${bankEditor(row,values,i,day)}<td class="daily-row-tools"><button data-save-daily="${esc(row.id)}" title="${draft?'保存本行（当前未保存）':'已保存，可点击再次保存'}" aria-label="保存第${i+1}行" class="${draft&&meaningfulDraft(draft)?'unsaved-row':'saved-row'}">${draft&&meaningfulDraft(draft)?'保存':'✓'}</button><button class="remove-row" ${!state.records.some(r=>r.id===row.id)?`data-discard-daily="${esc(row.id)}"`:`data-delete="${esc(row.id)}"`} title="删除本行" aria-label="删除第${i+1}行">×</button></td></tr>`;
     }).join('')}</tbody></table></div>
     <button class="daily-add-row" data-new-daily="${day}">＋ 添加一行（不预留多余空白格）</button>
-    <div class="daily-editor-note">名字为客户名字，与顶部的提成人员分开保存。一行只填“纽出”或“纽进”其中一列。</div>
+    <div class="daily-editor-note">名字为客户名字，与顶部的提成人员分开保存。一行只填“纽出”或“纽进”其中一列。到账时间按自定义规则推算（非银行承诺），整点30分按后档；转出时间请填写银行当地时间。拖动表头右边缘调列宽，左侧行号下边缘调行高。</div>
   </article>`;
 }
 function addDailyRow(day) {
@@ -634,6 +716,7 @@ function renderCanvas(records) {
   $('canvas').innerHTML = days.length ? days.map(day => dailySheet(day, (groups.get(day) || []).toSorted((a,b) => a.order.localeCompare(b.order, undefined, {numeric:true})))).join('')
     : '<div class="board-empty">请先选择有效月份。<br>从“记一笔”开始录入，画布会自动生成对应日期表格。</div>';
   syncView();
+  restoreTableSize();
   for(const textarea of $('canvas').querySelectorAll('.daily-cell[data-daily-field="reportText"]')){
     textarea.style.height='auto';textarea.style.height=Math.max(36,Math.min(360,textarea.scrollHeight))+'px';
   }
@@ -1008,7 +1091,7 @@ function downloadBrowserXlsx(records,rates,info){
   }
   const t=totals(records,rates);
   const summary=[['姓名','月份','纽进','纽出','总金额','单量','本月提成'],[info.person,info.month,t.incoming/100,t.outgoing/100,f('SUM(C2:D2)',t.total/100),t.count,f('ROUND(E2*B4,2)',t.commission/100)],['规则','当月比例','门槛'],['每人每月纽进＋纽出；达到500万含按万分之五，否则万分之四',f('IF(E2>=C4,0.0005,0.0004)',Number(rates.rate)/100),5000000],['每日沿用当月比例，不按单日业绩判断门槛']];
-  const details=[['日期','名字','单号','纽出','纽进','汇率','金额','生成报单模式'],...records.map(r=>[r.date,r.customerName||'',r.order,r.kind==='纽出'?Number(r.amount):'',r.kind==='纽进'?Number(r.amount):'',r.exchangeRate?Number(r.exchangeRate):'',r.convertedAmount?Number(r.convertedAmount):'',r.reportText||''])];
+  const details=[['日期','名字','单号','纽出','纽进','汇率','金额','生成报单模式','转出银行','到账银行','转出时间','预计到账（规则推算）','备注'],...records.map(r=>[r.date,r.customerName||'',r.order,r.kind==='纽出'?Number(r.amount):'',r.kind==='纽进'?Number(r.amount):'',r.exchangeRate?Number(r.exchangeRate):'',r.convertedAmount?Number(r.convertedAmount):'',r.reportText||'',r.sendingBank||'',r.receivingBank||'',r.transferAt||'',bankArrival(dailyValues(r)),r.bankNote||''])];
   const sheet=(rows,index)=>`<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${index===0?'<cols>'+Array.from({length:23},(_,i)=>`<col min="${i+1}" max="${i+1}" width="${i%5>=3?5:15}" customWidth="1"/>`).join('')+'</cols>':''}<sheetData>${rows.map((row,i)=>row?`<row r="${i+1}">${row.map((v,j)=>{const address=`${col(j)}${i+1}`,style=index!==0?'':greenCells.has(address)?' s="1"':dateCells.has(address)?' s="2"':weekdayCells.has(address)?' s="3"':'';return v===undefined?'':typeof v==='object'?`<c r="${address}"${style}><f>${xml(v.formula)}</f><v>${v.value}</v></c>`:typeof v==='number'?`<c r="${address}"${style}><v>${v}</v></c>`:`<c r="${address}"${style} t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`;}).join('')}</row>`:'').join('')}</sheetData></worksheet>`;
   const names=['提成统计','月度汇总','每日编辑明细'],files={
     '[Content_Types].xml':`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${names.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`,
@@ -1219,6 +1302,7 @@ async function setupCloud(){
 setupSummaryWidget();
 setupSafety();
 setupDailyExchangeRate();
+setupBanks();
 (async () => {
   try {
     const localDoc=await browserDocument();
