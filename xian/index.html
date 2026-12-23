@@ -66,6 +66,7 @@ footer #exportPath:empty{display:none}
 .editing-locked .daily-cell,.editing-locked .edit-cell{caret-color:transparent;cursor:default;outline:none!important;box-shadow:none!important;opacity:1;-webkit-text-fill-color:currentColor}.editing-locked textarea.daily-cell{resize:none}.editing-locked .daily-cell:focus,.editing-locked .edit-cell:focus{background:transparent;outline:none!important;box-shadow:none!important}
 .daily-edit-controls{display:flex;align-items:center;justify-content:center;gap:10px}.cell-edit-mode{display:flex;align-items:center;padding:2px;background:#e7eeea;border:1px solid #d6e2d9;border-radius:6px;white-space:nowrap}.cell-edit-mode button{border:0;border-radius:4px;background:transparent;color:#7b8b81;font-size:10px;padding:5px 8px}.cell-edit-mode button[aria-pressed="true"]{background:white;color:#087e77;font-weight:650;box-shadow:0 1px 3px #244b3220}.daily-editor-heading>.control-group{flex-wrap:wrap}@media(max-width:700px){.daily-edit-controls{gap:6px}.cell-edit-mode button{padding:5px;font-size:10px}}
 .history-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:12px 0}.history-filters label{display:flex;flex-direction:column;gap:4px;font-size:10px;color:#7a8b80}.history-filters input,.history-filters select,.history-filters button{font-size:11px;padding:7px 9px}.history-filters #historySearch{min-width:210px;flex:1}.history-filters input[type=date]{max-width:150px}#historyCount{font-size:11px;color:#54806c;margin:8px 0}#historyMore{display:block;margin:12px auto;font-size:12px}#historyMore[hidden]{display:none!important}
+.daily-edit-table .customer-col{width:30%}.daily-edit-table .order-col{width:17%}.daily-edit-table .business-col{width:22%}.canvas-grid.single{min-width:900px}
 </style></head>
 <body>
 <main>
@@ -514,8 +515,8 @@ function dailySheet(day, records) {
 }
 const dailyFields = [
   ['customerName','名字','text',120],['order','单号','text',80],
-  ['outgoing','纽出','number'],['incoming','纽进','number'],
-  ['exchangeRate','汇率','number'],['convertedAmount','金额','number'],['reportText','生成报单模式','textarea',6000]
+  ['outgoing','纽出','number'],['incoming','纽进','number']
+  // Optional metadata is retained in dailyValues/records and backups, not shown in the editor.
 ];
 function meaningfulDraft(draft) {return Object.values(draft.values).some(value => String(value).trim());}
 function createDailyDraft(day) {
@@ -530,7 +531,7 @@ function expandedDailySheet(day, records) {
   return `<article class="daily-editor" id="sheet-${day}" data-day="${day}" aria-label="${day}每日编辑">
     <div class="daily-editor-heading"><div class="control-group"><button class="text-button" data-return-month>‹ 返回整月缩略图</button><h2>${day} 每日编辑</h2><span class="muted">${records.length} 单已保存</span></div><div class="daily-edit-controls"><div class="cell-edit-mode" role="group" aria-label="单元格编辑方式"><button data-cell-edit-mode="single" aria-pressed="false">单击编辑</button><button data-cell-edit-mode="double" aria-pressed="true">双击编辑</button></div><button id="dailyEditLock" class="daily-edit-lock" aria-pressed="true">已上锁 · 点击解锁</button></div><button data-new-daily="${day}" class="primary">＋ 添加一行</button></div>
     <div class="daily-totals"><span>纽出 <b data-total="outgoing">${money(t.outgoing)}</b></span><span>纽进 <b data-total="incoming">${money(t.incoming)}</b></span><span>总金额 <b data-total="total">${money(t.total)}</b></span><span class="daily-commission">当日提成 <b data-total="commission">${commissionLabel(t)}</b></span><span class="daily-save-hint">解锁后双击编辑 · 离开或Enter保存</span></div>
-    <div class="daily-table-surface"><span class="table-lock-watermark" aria-hidden="true"><svg viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M32 61V40a28 28 0 0 1 56 0v21" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><rect x="16" y="59" width="88" height="68" rx="13" stroke="currentColor" stroke-width="9"/><circle cx="60" cy="89" r="7" fill="currentColor"/><path d="M60 95v13" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg></span><table class="daily-edit-table" aria-label="每日编辑表格"><colgroup><col class="row-number"><col class="customer-col"><col class="order-col"><col class="business-col"><col class="business-col"><col class="exchange-col"><col class="converted-col"><col class="report-col"><col class="row-actions"></colgroup>
+    <div class="daily-table-surface"><span class="table-lock-watermark" aria-hidden="true"><svg viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M32 61V40a28 28 0 0 1 56 0v21" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><rect x="16" y="59" width="88" height="68" rx="13" stroke="currentColor" stroke-width="9"/><circle cx="60" cy="89" r="7" fill="currentColor"/><path d="M60 95v13" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg></span><table class="daily-edit-table" aria-label="每日编辑表格"><colgroup><col class="row-number"><col class="customer-col"><col class="order-col"><col class="business-col"><col class="business-col"><col class="row-actions"></colgroup>
     <thead><tr><th class="row-index">#</th>${dailyFields.map(([,label])=>`<th scope="col">${label}</th>`).join('')}<th scope="col">操作</th></tr></thead>
     <tbody>${rows.map((row,i)=>{
       const draft=dailyDrafts.get(row.id), values=draft?.values||dailyValues(row);
@@ -541,7 +542,7 @@ function expandedDailySheet(day, records) {
         }).join('')}<td class="daily-row-tools"><button data-save-daily="${esc(row.id)}" title="${draft?'保存本行（当前未保存）':'已保存，可点击再次保存'}" aria-label="保存第${i+1}行" class="${draft&&meaningfulDraft(draft)?'unsaved-row':'saved-row'}">${draft&&meaningfulDraft(draft)?'保存':'✓'}</button><button class="remove-row" ${!state.records.some(r=>r.id===row.id)?`data-discard-daily="${esc(row.id)}"`:`data-delete="${esc(row.id)}"`} title="删除本行" aria-label="删除第${i+1}行">×</button></td></tr>`;
     }).join('')}</tbody></table></div>
     <button class="daily-add-row" data-new-daily="${day}">＋ 添加一行（不预留多余空白格）</button>
-    <div class="daily-editor-note">名字为客户名字，与顶部的提成人员分开保存。一行只填“纽出”或“纽进”其中一列。汇率、金额、生成报单模式暂按手工填写保存，不参与现有提成计算；换算规则确认后再自动计算。</div>
+    <div class="daily-editor-note">名字为客户名字，与顶部的提成人员分开保存。一行只填“纽出”或“纽进”其中一列。</div>
   </article>`;
 }
 function addDailyRow(day) {
