@@ -71,6 +71,15 @@ footer #exportPath:empty{display:none}
 
 .daily-rate-control{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}.daily-rate-control label{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.daily-rate-input{width:110px;padding:4px 7px;font-size:12px;color:#087e77;font-weight:600}.daily-rate-control button{padding:4px 8px;font-size:10px}.daily-rate-control [role=status]{font-size:10px;color:#a37524}.daily-rate-input:disabled{opacity:1;background:#f5f8f5;color:#668273}.daily-rate-control button:disabled{cursor:default}
 @media(max-width:650px){.daily-totals{max-width:calc(100vw - 58px);gap:10px 14px}.daily-rate-control{margin-right:8px}}
+.daily-edit-table .bank-remark-col{width:520px}
+.bank-inline{display:flex;align-items:center;gap:6px;max-width:100%;overflow-x:auto}
+.bank-inline .bank-controls{display:contents}
+.bank-inline .bank-controls label{display:block;flex:0 0 auto}
+.bank-field-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.bank-inline select{width:90px;height:28px}
+.bank-inline input{width:164px;height:28px}
+.bank-inline .bank-arrival{display:block;flex:0 0 auto;white-space:nowrap;margin:0;font-size:10px}
+.bank-inline textarea{flex:1 0 85px;width:85px;height:28px;min-height:28px;resize:none;white-space:nowrap;overflow:auto}
 </style></head>
 <body>
 <main>
@@ -475,7 +484,7 @@ function setupHistoryQuery(){
 function bankEditor(row,values,index,day){
   const attrs=field=>`class="bank-input" data-bank-record="${esc(row.id)}" data-bank-field="${field}" aria-label="第${index+1}行${({sendingBank:'转出银行',receivingBank:'到账银行',transferAt:'转出时间',bankNote:'备注'})[field]}"`;
   const options=(banks,value)=>'<option value="">请选择</option>'+banks.map(b=>`<option${value===b?' selected':''}>${b}</option>`).join('');
-  return `<td><select ${attrs('sendingBank')} data-bank-color="${esc(values.sendingBank)}">${options(['ANZ','ASB'],values.sendingBank)}</select></td><td class="bank-remark"><div class="bank-controls"><label>到账银行<select ${attrs('receivingBank')}>${options(['ANZ','ASB','KIWIBANK','BNZ','WESTPAC'],values.receivingBank)}</select></label><label>转出时间<input ${attrs('transferAt')} type="datetime-local" value="${esc(values.transferAt)}" step="60"></label></div><output class="bank-arrival" data-arrival="${esc(row.id)}">${esc(bankArrival(values))}</output><textarea ${attrs('bankNote')} rows="1" maxlength="2000" placeholder="文字备注">${esc(values.bankNote)}</textarea></td>`;
+  return `<td><select ${attrs('sendingBank')} data-bank-color="${esc(values.sendingBank)}">${options(['ANZ','ASB'],values.sendingBank)}</select></td><td class="bank-remark"><div class="bank-inline"><div class="bank-controls"><label title="到账银行"><span class="bank-field-label">到账银行</span><select ${attrs('receivingBank')}>${options(['ANZ','ASB','KIWIBANK','BNZ','WESTPAC'],values.receivingBank)}</select></label><label title="转出时间（银行当地时间）"><span class="bank-field-label">转出时间</span><input ${attrs('transferAt')} type="datetime-local" value="${esc(values.transferAt)}" step="60"></label></div><output class="bank-arrival" data-arrival="${esc(row.id)}">${esc(bankArrival(values))}</output><textarea ${attrs('bankNote')} rows="1" maxlength="2000" placeholder="文字备注">${esc(values.bankNote)}</textarea></div></td>`;
 }
 function setupBanks(){
   $('canvas').addEventListener('change',run(async event=>{
