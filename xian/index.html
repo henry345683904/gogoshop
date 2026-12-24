@@ -122,6 +122,10 @@ footer #exportPath:empty{display:none}
 .daily-edit-table .plain-bank-note .daily-cell{text-align:left;resize:none;overflow:hidden;height:auto;min-height:29px;white-space:pre-wrap;overflow-wrap:anywhere}
 
 .daily-edit-table td.timestamp-cell{position:relative}.timestamp-cell:has(.cell-input-time)>.daily-cell{padding-bottom:16px;min-height:40px}.daily-edit-table .cell-input-time{position:absolute;right:5px;bottom:2px;font-size:8px!important;line-height:10px;letter-spacing:0;font-weight:400;color:#718d7a;font-variant-numeric:tabular-nums;pointer-events:none;user-select:none}.cell-input-time:empty{display:none}
+
+.daily-edit-controls{flex-wrap:wrap}.daily-editor-heading{grid-template-columns:minmax(180px,1fr) auto auto}.daily-edit-controls .daily-rate-control{padding:9px 12px;background:#e5f6ee;border:2px solid #48a48b;border-radius:9px;gap:10px}.daily-edit-controls .daily-rate-control label{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:12px;font-weight:700;color:#165944}.daily-edit-controls .daily-rate-input{width:130px;font-size:23px;font-weight:800;line-height:1.2;padding:6px 8px;background:#fff;color:#007b62;border:1px solid #7bb59e}.daily-edit-controls .daily-rate-input:disabled{opacity:1;color:#007b62;background:#f6fffa}.daily-edit-controls .daily-rate-control button{font-size:11px;padding:7px 9px}@media(max-width:1100px){.daily-editor-heading{display:flex;flex-wrap:wrap}.daily-edit-controls{justify-content:flex-start}.daily-edit-controls .daily-rate-input{width:120px;font-size:22px}}
+
+.daily-edit-controls .daily-rate-input{width:160px}@media(max-width:650px){.daily-editor-heading{max-width:calc(100vw - 58px);gap:10px}.daily-edit-controls{width:100%;min-width:0;justify-content:flex-start}.daily-edit-controls .daily-rate-control{width:100%;padding:8px;gap:8px}.daily-edit-controls .daily-rate-input{width:136px;font-size:22px}.daily-edit-controls .daily-rate-control label{font-size:11px}.daily-editor-heading>[data-new-daily]{margin-left:auto}}
 </style></head>
 <body>
 <main>
@@ -158,7 +162,7 @@ footer #exportPath:empty{display:none}
 </dialog>
 <dialog id="rateDialog"><div class="dialog-heading"><h2>自动提成规则</h2><button id="closeRate" aria-label="关闭提成规则">×</button></div><p class="rate-explanation">每人每月业绩＝纽进＋纽出。<br>低于5,000,000：全部业绩 × 0.04%（万分之四）。<br>达到5,000,000（含）：全部业绩 × 0.05%（万分之五）。<br>每日使用当月档位，按当天总金额计算；金额统一四舍五入到分。当月跨档后，每日提成自动重新计算。不是只对超出部分计提。<br>旧手工比例保留在备份中，但不再参与计算。历史月份也按本规则重新展示。</p><form id="rateForm" hidden><input id="rateIn"><input id="rateOut"></form></dialog>
 <input type="file" id="file" accept=".json" hidden><div id="toast" role="status" aria-live="polite"></div>
-<dialog id="historyDialog"><div class="dialog-heading"><h2>修改历史查询</h2><button id="closeHistory" aria-label="关闭修改历史">×</button></div><div class="history-filters"><input id="historySearch" type="search" placeholder="单号、名字、修改内容关键词" aria-label="历史关键词"><label>修改起日<input id="historyFrom" type="date"></label><label>修改止日<input id="historyTo" type="date"></label><select id="historyAction" aria-label="历史操作类型"><option value="">全部操作</option><option>修改</option><option>新增</option><option>删除</option><option>提成设置</option><option>当日汇率</option><option>人员</option><option>核对事项</option></select><button id="historyReset">清除筛选</button><button id="historyReload">刷新历史</button></div><p class="muted">按修改时间筛选，关键词匹配修改前和修改后的内容。查询当前已加载记录，可加载更早历史；只读查看，不回滚数据。</p><p id="historyCount" role="status"></p><div id="historyList"></div><button id="historyMore" hidden>加载更早历史</button></dialog>
+<dialog id="historyDialog"><div class="dialog-heading"><h2>修改历史查询</h2><button id="closeHistory" aria-label="关闭修改历史">×</button></div><div class="history-filters"><input id="historySearch" type="search" placeholder="单号、名字、修改内容关键词" aria-label="历史关键词"><label>修改起日<input id="historyFrom" type="date"></label><label>修改止日<input id="historyTo" type="date"></label><select id="historyAction" aria-label="历史操作类型"><option value="">全部操作</option><option>修改</option><option>新增</option><option>删除</option><option>提成设置</option><option>当日汇率</option><option>每日双向汇率</option><option>人员</option><option>核对事项</option></select><button id="historyReset">清除筛选</button><button id="historyReload">刷新历史</button></div><p class="muted">按修改时间筛选，关键词匹配修改前和修改后的内容。查询当前已加载记录，可加载更早历史；只读查看，不回滚数据。</p><p id="historyCount" role="status"></p><div id="historyList"></div><button id="historyMore" hidden>加载更早历史</button></dialog>
 <dialog id="deleteDialog"><h2>确认删除这笔记录？</h2><p id="deleteDescription"></p><p class="muted">删除将影响每日、每月金额和提成；操作会记入修改历史并保留保存前快照。</p><div class="dialog-actions"><button id="cancelDelete" autofocus>取消，不删除</button><button id="confirmDelete" class="danger">确认删除</button></div></dialog>
 <script src="/store-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="module">function amountCents(value) {
   const [whole, fraction = ''] = String(value).split('.');
@@ -672,29 +676,44 @@ function validateDailyExchangeRates(values){
   }
 }
 function dailyRateControl(day){
-  const value=dailyRateDrafts.get(day)??state.dailyExchangeRates?.[day]??'';
-  return `<span class="daily-rate-control"><label>当日汇率 <input class="daily-rate-input" data-daily-rate="${esc(day)}" aria-label="${esc(day)}当日汇率" type="text" inputmode="decimal" maxlength="19" placeholder="未设置" value="${esc(value)}"></label><button type="button" data-save-daily-rate="${esc(day)}">保存</button><span data-rate-status="${esc(day)}" role="status">${dailyRateDrafts.has(day)?'未保存':''}</span></span>`;
+  return `<span class="daily-rate-control">${[['nzdToCny','每日纽换人汇率'],['cnyToNzd','每日人换纽汇率']].map(([direction,label])=>{
+    const key=day+':'+direction,value=dailyRateDrafts.get(key)??state.dailyDirectionalRates?.[day]?.[direction]??'';
+    return `<label>${label}<input class="daily-rate-input" data-daily-rate="${esc(day)}" data-rate-direction="${direction}" aria-label="${esc(day)}${label}" type="text" inputmode="decimal" maxlength="19" placeholder="未设置" value="${esc(value)}"></label>`;
+  }).join('')}<button type="button" data-save-daily-rate="${esc(day)}">保存汇率</button><span data-rate-status="${esc(day)}" role="status">${[...dailyRateDrafts.keys()].some(k=>k.startsWith(day+':'))?'未保存':''}</span></span>`;
+}
+function validateDailyDirectionalRates(values){
+  if(!values||typeof values!=='object'||Array.isArray(values))throw Error('每日双向汇率格式不正确');
+  for(const [day,rates] of Object.entries(values)){
+    if(!rates||typeof rates!=='object'||Array.isArray(rates))throw Error('每日双向汇率格式不正确');
+    for(const [direction,value] of Object.entries(rates)){
+      if(!['nzdToCny','cnyToNzd'].includes(direction))throw Error('汇率方向无效');
+      validateDailyExchangeRates({[day]:value});
+    }
+  }
 }
 async function saveDailyExchangeRate(day){
   requireEditing();
   if(pending)throw Error('正在保存，请稍后再试');
-  if(!dailyRateDrafts.has(day))return;
-  const draft=dailyRateDrafts.get(day),value=draft.trim();
-  if(value)validateDailyExchangeRates({[day]:value});
+  const drafts=[...dailyRateDrafts].filter(([key])=>key.startsWith(day+':'));
+  if(!drafts.length)return;
+  for(const [,value] of drafts)if(value.trim())validateDailyExchangeRates({[day]:value.trim()});
   await mutate(s=>{
-    s.dailyExchangeRates??={};
-    if(value)s.dailyExchangeRates[day]=value;
-    else delete s.dailyExchangeRates[day];
-  },()=>{if(dailyRateDrafts.get(day)===draft)dailyRateDrafts.delete(day);});
-  toast(value?'当日汇率已保存':'当日汇率已清除');
+    s.dailyDirectionalRates??={};s.dailyDirectionalRates[day]??={};
+    for(const [key,value] of drafts){
+      const direction=key.split(':')[1];
+      if(value.trim())s.dailyDirectionalRates[day][direction]=value.trim();
+      else delete s.dailyDirectionalRates[day][direction];
+    }
+  },()=>{for(const [key,value] of drafts)if(dailyRateDrafts.get(key)===value)dailyRateDrafts.delete(key);});
+  toast('每日双向汇率已保存');
 }
 function setupDailyExchangeRate(){
   $('canvas').addEventListener('input',event=>{
     const el=event.target;if(!el.matches('[data-daily-rate]')||editLocked)return;
-    const day=el.dataset.dailyRate;
-    if(el.value===(state.dailyExchangeRates?.[day]??''))dailyRateDrafts.delete(day);
-    else dailyRateDrafts.set(day,el.value);
-    el.closest('.daily-rate-control').querySelector('[data-rate-status]').textContent=dailyRateDrafts.has(day)?'未保存':'';
+    const day=el.dataset.dailyRate,direction=el.dataset.rateDirection,key=day+':'+direction;
+    if(el.value===(state.dailyDirectionalRates?.[day]?.[direction]??''))dailyRateDrafts.delete(key);
+    else dailyRateDrafts.set(key,el.value);
+    el.closest('.daily-rate-control').querySelector('[data-rate-status]').textContent=[...dailyRateDrafts.keys()].some(k=>k.startsWith(day+':'))?'未保存':'';
   });
   $('canvas').addEventListener('click',run(async event=>{
     const button=event.target.closest('[data-save-daily-rate]');
@@ -704,9 +723,9 @@ function setupDailyExchangeRate(){
     const el=event.target;if(!el.matches('[data-daily-rate]'))return;
     if(event.key==='Enter'){event.preventDefault();await saveDailyExchangeRate(el.dataset.dailyRate);}
     if(event.key==='Escape'){
-      event.preventDefault();dailyRateDrafts.delete(el.dataset.dailyRate);
-      el.value=state.dailyExchangeRates?.[el.dataset.dailyRate]??'';
-      el.closest('.daily-rate-control').querySelector('[data-rate-status]').textContent='';
+      event.preventDefault();dailyRateDrafts.delete(el.dataset.dailyRate+':'+el.dataset.rateDirection);
+      el.value=state.dailyDirectionalRates?.[el.dataset.dailyRate]?.[el.dataset.rateDirection]??'';
+      el.closest('.daily-rate-control').querySelector('[data-rate-status]').textContent=[...dailyRateDrafts.keys()].some(k=>k.startsWith(el.dataset.dailyRate+':'))?'未保存':'';
     }
   }));
 }
@@ -833,8 +852,8 @@ function expandedDailySheet(day, records) {
   if (!records.length && !additions.length) {createDailyDraft(day); additions=[...dailyDrafts.values()].filter(d=>d.isNew&&d.person===person()&&d.date===day);}
   const rows=[...records,...additions.map(d=>({id:d.id,date:d.date,person:d.person}))], t=totals(records,rates());
   return `<article class="daily-editor" id="sheet-${day}" data-day="${day}" aria-label="${day}每日编辑">
-    <div class="daily-editor-heading"><div class="control-group"><button class="text-button" data-return-month>‹ 返回整月缩略图</button><h2>${day} 每日编辑</h2><span class="muted">${records.length} 单已保存</span></div><div class="daily-edit-controls"><label class="table-font-control">字号 <select data-table-font-size aria-label="表格字号">${[10,11,12,13,14,16,18,20].map(size=>`<option value="${size}"${size===tableFontSize?' selected':''}>${size}</option>`).join('')}</select></label><div class="cell-edit-mode" role="group" aria-label="单元格编辑方式"><button data-cell-edit-mode="single" aria-pressed="false">单击编辑</button><button data-cell-edit-mode="double" aria-pressed="true">双击编辑</button></div><button id="dailyEditLock" class="daily-edit-lock" aria-pressed="true">已上锁 · 点击解锁</button><button id="dailyNeverLock" class="never-lock" aria-pressed="false">永不上锁</button></div><button data-new-daily="${day}" class="primary">＋ 添加一行</button></div>
-    <div class="daily-totals"><span>纽出 <b data-total="outgoing">${money(t.outgoing)}</b></span><span>纽进 <b data-total="incoming">${money(t.incoming)}</b></span><span>总金额 <b data-total="total">${money(t.total)}</b></span><span class="daily-commission">当日提成 <b data-total="commission">${commissionLabel(t)}</b></span>${dailyRateControl(day)}<span class="daily-save-hint">解锁后双击编辑 · 离开或Enter保存</span></div>
+    <div class="daily-editor-heading"><div class="control-group"><button class="text-button" data-return-month>‹ 返回整月缩略图</button><h2>${day} 每日编辑</h2><span class="muted">${records.length} 单已保存</span></div><div class="daily-edit-controls">${dailyRateControl(day)}<label class="table-font-control">字号 <select data-table-font-size aria-label="表格字号">${[10,11,12,13,14,16,18,20].map(size=>`<option value="${size}"${size===tableFontSize?' selected':''}>${size}</option>`).join('')}</select></label><div class="cell-edit-mode" role="group" aria-label="单元格编辑方式"><button data-cell-edit-mode="single" aria-pressed="false">单击编辑</button><button data-cell-edit-mode="double" aria-pressed="true">双击编辑</button></div><button id="dailyEditLock" class="daily-edit-lock" aria-pressed="true">已上锁 · 点击解锁</button><button id="dailyNeverLock" class="never-lock" aria-pressed="false">永不上锁</button></div><button data-new-daily="${day}" class="primary">＋ 添加一行</button></div>
+    <div class="daily-totals"><span>纽出 <b data-total="outgoing">${money(t.outgoing)}</b></span><span>纽进 <b data-total="incoming">${money(t.incoming)}</b></span><span>总金额 <b data-total="total">${money(t.total)}</b></span><span class="daily-commission">当日提成 <b data-total="commission">${commissionLabel(t)}</b></span><span class="daily-save-hint">解锁后双击编辑 · 离开或Enter保存</span></div>
     <div class="daily-table-surface"><span class="table-lock-watermark" aria-hidden="true"><svg viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M32 61V40a28 28 0 0 1 56 0v21" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><rect x="16" y="59" width="88" height="68" rx="13" stroke="currentColor" stroke-width="9"/><circle cx="60" cy="89" r="7" fill="currentColor"/><path d="M60 95v13" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg></span><table class="daily-edit-table" aria-label="每日编辑表格"><colgroup><col class="row-number"><col class="customer-col"><col class="order-col"><col class="business-col"><col class="business-col"><col class="sending-bank-col"><col class="receiving-bank-col"><col class="bank-remark-col"><col class="row-actions"></colgroup>
     <thead><tr><th class="row-index">#<span data-resize-column="0" class="column-resizer"></span></th>${[...dailyFields.map(([,label])=>label),'转出银行','到账银行','备注','操作'].map((label,k)=>`<th scope="col">${label}<span data-resize-column="${k+1}" class="column-resizer"></span></th>`).join('')}</tr></thead>
     <tbody>${rows.map((row,i)=>{
@@ -1169,6 +1188,7 @@ async function browserDocument(){
 function validateBrowserState(s){
   if(!s||!Array.isArray(s.people)||!s.people.length||!Array.isArray(s.records)||!s.rates||!Array.isArray(s.issues))throw Error('备份格式不正确');
   if(new Set(s.people).size!==s.people.length||s.people.some(p=>typeof p!=='string'||!p.trim()||p.length>50))throw Error('人员不能为空或重复');
+  if(s.dailyDirectionalRates!==undefined)validateDailyDirectionalRates(s.dailyDirectionalRates);
   if(s.dailyExchangeRates!==undefined)validateDailyExchangeRates(s.dailyExchangeRates);
   const ids=new Set(),keys=new Set();
   for(const r of s.records){
@@ -1188,7 +1208,7 @@ function browserChanges(a,b){
     const before=old.get(id)||null,after=next.get(id)||null;
     if(JSON.stringify(before)!==JSON.stringify(after))changes.push({action:!before?'新增':!after?'删除':'修改',before,after});
   }
-  for(const [key,label] of [['people','人员'],['rates','提成设置'],['dailyExchangeRates','当日汇率'],['issues','核对事项']])
+  for(const [key,label] of [['people','人员'],['rates','提成设置'],['dailyExchangeRates','当日汇率'],['dailyDirectionalRates','每日双向汇率'],['issues','核对事项']])
     if(JSON.stringify(a[key])!==JSON.stringify(b[key]))changes.push({action:label,before:a[key],after:b[key]});
   return changes;
 }
