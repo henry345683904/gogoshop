@@ -117,6 +117,9 @@ footer #exportPath:empty{display:none}
 .bank-inline input[data-transfer-part=date]{width:max(46px,calc(var(--table-font-size,11px)*4.2));height:auto}
 .bank-inline input[data-transfer-part=time]{width:max(70px,calc(var(--table-font-size,11px)*6.4));height:auto}
 .bank-inline textarea[data-bank-field=bankNote]{line-height:1.5}
+.daily-edit-table .receiving-bank-col{width:100px}
+.daily-edit-table .bank-remark-col{width:390px}
+.daily-edit-table .plain-bank-note .daily-cell{text-align:left;resize:none;overflow:hidden;height:auto;min-height:29px;white-space:pre-wrap;overflow-wrap:anywhere}
 </style></head>
 <body>
 <main>
@@ -222,8 +225,8 @@ function dailyRecord(values, base) {
     throw Error('金额须为非负数字，最多两位小数；也可以留空');
   if (v.reportText.length > 6000) throw Error('生成报单模式最多6000字');
   for(const key of ['sendingBank','receivingBank','transferAt','bankNote'])v[key]??='';
-  if(v.sendingBank&&!['ANZ','ASB'].includes(v.sendingBank))throw Error('转出银行请选择ANZ或ASB');
-  if(v.receivingBank&&!['ANZ','ASB','KIWIBANK','BNZ','WESTPAC'].includes(v.receivingBank))throw Error('到账银行无效');
+  if(v.sendingBank.length>80)throw Error('转出银行最多80字');
+  if(v.receivingBank.length>80)throw Error('到账银行最多80字');
   if(v.transferAt&&!validTransferAt(v.transferAt))throw Error('请填写有效转出日期时间');
   if(v.bankNote.length>2000)throw Error('备注最多2000字');
   return {...base, order:v.order, kind:v.outgoing ? '纽出' : '纽进', amount,
@@ -565,11 +568,8 @@ function setupHistoryQuery(){
 
 const bankDateChoices=new Map();
 function bankEditor(row,values,index,day){
-  const attrs=(field,label)=>`class="bank-input" data-bank-record="${esc(row.id)}" data-bank-field="${field}" aria-label="第${index+1}行${label||({sendingBank:'转出银行',receivingBank:'到账银行',transferAt:'转出时间',bankNote:'备注'})[field]}"`;
-  const options=(banks,value,placeholder='请选择')=>`<option value="">${placeholder}</option>`+banks.map(b=>`<option${value===b?' selected':''}>${b}</option>`).join('');
-  const date=values.transferAt?.slice(0,10)||bankDateChoices.get(row.id)||localDate();
-  const time=values.transferAt?.slice(11,16)||'';
-  return `<td><select ${attrs('sendingBank')} data-bank-color="${esc(values.sendingBank)}">${options(['ANZ','ASB'],values.sendingBank)}</select></td><td class="bank-remark"><div class="bank-inline"><div class="bank-controls"><label title="到账银行"><span class="bank-field-label">到账银行</span><select ${attrs('receivingBank')} data-bank-color="${esc(values.receivingBank)}">${options(['ANZ','ASB','KIWIBANK','BNZ','WESTPAC'],values.receivingBank,'到账银行')}</select></label><label title="转出时间（银行当地时间）"><span class="bank-field-label">转出时间</span><span class="bank-transfer-parts" data-transfer-year="${esc(date.slice(0,4))}"><input ${attrs('transferAt','转出日期（月/日）')} data-transfer-part="date" type="text" inputmode="numeric" title="转出日期 ${esc(date)}（月/日）" placeholder="月/日" value="${esc(date.slice(5).replace('-','/'))}" maxlength="5"><input ${attrs('transferAt')} data-transfer-part="time" type="time" title="手动填写转出时间" value="${esc(time)}" step="60"></span></label></div><output class="bank-arrival" data-arrival="${esc(row.id)}">${esc(bankArrival(values))}</output><textarea ${attrs('bankNote')} rows="1" maxlength="2000" placeholder="文字备注">${esc(values.bankNote)}</textarea></div></td>`;
+  const attrs=(field,label)=>`class="daily-cell manual-bank-cell" data-daily-record="${esc(row.id)}" data-daily-field="${field}" aria-label="第${index+1}行${label}"`;
+  return `<td><input ${attrs('sendingBank','转出银行')} type="text" maxlength="80" value="${esc(values.sendingBank)}" placeholder="转出银行"></td><td><input ${attrs('receivingBank','到账银行')} type="text" maxlength="80" value="${esc(values.receivingBank)}" placeholder="到账银行"></td><td class="plain-bank-note"><textarea ${attrs('bankNote','备注')} rows="1" maxlength="2000" placeholder="文字备注">${esc(values.bankNote)}</textarea></td>`;
 }
 function bankInputValue(el,strict=false){
   if(!el.dataset.transferPart)return el.value;
@@ -591,7 +591,7 @@ function fitBankNote(el){
   el.style.height=Math.max(26,el.scrollHeight)+'px';
 }
 function fitBankNotes(){
-  for(const el of $('canvas').querySelectorAll('textarea[data-bank-field=bankNote]'))fitBankNote(el);
+  for(const el of $('canvas').querySelectorAll('textarea[data-daily-field=bankNote]'))fitBankNote(el);
 }
 function setupBanks(){
   window.addEventListener('resize',fitBankNotes);
@@ -639,11 +639,11 @@ function setupBanks(){
   });
 }
 function saveTableSize(table){
-  try{localStorage.setItem('xian-table-size-v1',JSON.stringify({cols:[...table.querySelectorAll('col')].map(c=>c.style.width),width:table.style.width,rows:[...table.querySelectorAll('tbody tr')].map(r=>[r.dataset.dailyRow,r.style.height])}));}catch{}
+  try{localStorage.setItem('xian-table-size-v2',JSON.stringify({cols:[...table.querySelectorAll('col')].map(c=>c.style.width),width:table.style.width,rows:[...table.querySelectorAll('tbody tr')].map(r=>[r.dataset.dailyRow,r.style.height])}));}catch{}
 }
 function restoreTableSize(){
   const table=$('canvas').querySelector('.daily-edit-table');if(!table)return;
-  try{const saved=JSON.parse(localStorage.getItem('xian-table-size-v1')||'null');if(!saved)return;
+  try{const saved=JSON.parse(localStorage.getItem('xian-table-size-v2')||'null');if(!saved)return;
     [...table.querySelectorAll('col')].forEach((c,i)=>{if(/^\d+(\.\d+)?px$/.test(saved.cols?.[i]||''))c.style.width=saved.cols[i];});
     if(/^\d+(\.\d+)?px$/.test(saved.width||'')){table.style.width=saved.width;table.style.minWidth=saved.width;}
     const rows=new Map(saved.rows||[]);for(const tr of table.querySelectorAll('tbody tr'))if(/^\d+(\.\d+)?px$/.test(rows.get(tr.dataset.dailyRow)||''))tr.style.height=rows.get(tr.dataset.dailyRow);
@@ -815,8 +815,8 @@ function expandedDailySheet(day, records) {
   return `<article class="daily-editor" id="sheet-${day}" data-day="${day}" aria-label="${day}每日编辑">
     <div class="daily-editor-heading"><div class="control-group"><button class="text-button" data-return-month>‹ 返回整月缩略图</button><h2>${day} 每日编辑</h2><span class="muted">${records.length} 单已保存</span></div><div class="daily-edit-controls"><label class="table-font-control">字号 <select data-table-font-size aria-label="表格字号">${[10,11,12,13,14,16,18,20].map(size=>`<option value="${size}"${size===tableFontSize?' selected':''}>${size}</option>`).join('')}</select></label><div class="cell-edit-mode" role="group" aria-label="单元格编辑方式"><button data-cell-edit-mode="single" aria-pressed="false">单击编辑</button><button data-cell-edit-mode="double" aria-pressed="true">双击编辑</button></div><button id="dailyEditLock" class="daily-edit-lock" aria-pressed="true">已上锁 · 点击解锁</button><button id="dailyNeverLock" class="never-lock" aria-pressed="false">永不上锁</button></div><button data-new-daily="${day}" class="primary">＋ 添加一行</button></div>
     <div class="daily-totals"><span>纽出 <b data-total="outgoing">${money(t.outgoing)}</b></span><span>纽进 <b data-total="incoming">${money(t.incoming)}</b></span><span>总金额 <b data-total="total">${money(t.total)}</b></span><span class="daily-commission">当日提成 <b data-total="commission">${commissionLabel(t)}</b></span>${dailyRateControl(day)}<span class="daily-save-hint">解锁后双击编辑 · 离开或Enter保存</span></div>
-    <div class="daily-table-surface"><span class="table-lock-watermark" aria-hidden="true"><svg viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M32 61V40a28 28 0 0 1 56 0v21" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><rect x="16" y="59" width="88" height="68" rx="13" stroke="currentColor" stroke-width="9"/><circle cx="60" cy="89" r="7" fill="currentColor"/><path d="M60 95v13" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg></span><table class="daily-edit-table" aria-label="每日编辑表格"><colgroup><col class="row-number"><col class="customer-col"><col class="order-col"><col class="business-col"><col class="business-col"><col class="sending-bank-col"><col class="bank-remark-col"><col class="row-actions"></colgroup>
-    <thead><tr><th class="row-index">#<span data-resize-column="0" class="column-resizer"></span></th>${[...dailyFields.map(([,label])=>label),'转出银行','备注','操作'].map((label,k)=>`<th scope="col">${label}<span data-resize-column="${k+1}" class="column-resizer"></span></th>`).join('')}</tr></thead>
+    <div class="daily-table-surface"><span class="table-lock-watermark" aria-hidden="true"><svg viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M32 61V40a28 28 0 0 1 56 0v21" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><rect x="16" y="59" width="88" height="68" rx="13" stroke="currentColor" stroke-width="9"/><circle cx="60" cy="89" r="7" fill="currentColor"/><path d="M60 95v13" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg></span><table class="daily-edit-table" aria-label="每日编辑表格"><colgroup><col class="row-number"><col class="customer-col"><col class="order-col"><col class="business-col"><col class="business-col"><col class="sending-bank-col"><col class="receiving-bank-col"><col class="bank-remark-col"><col class="row-actions"></colgroup>
+    <thead><tr><th class="row-index">#<span data-resize-column="0" class="column-resizer"></span></th>${[...dailyFields.map(([,label])=>label),'转出银行','到账银行','备注','操作'].map((label,k)=>`<th scope="col">${label}<span data-resize-column="${k+1}" class="column-resizer"></span></th>`).join('')}</tr></thead>
     <tbody>${rows.map((row,i)=>{
       const draft=dailyDrafts.get(row.id), values=draft?.values||dailyValues(row);
       return `<tr data-daily-row="${esc(row.id)}" class="${draft&&meaningfulDraft(draft)?'has-draft':''}">
@@ -826,7 +826,7 @@ function expandedDailySheet(day, records) {
         }).join('')}${bankEditor(row,values,i,day)}<td class="daily-row-tools"><button data-save-daily="${esc(row.id)}" title="${draft?'草稿已自动保存在当前浏览器，点击尝试保存为正式记录':'已保存，可点击再次保存'}" aria-label="保存第${i+1}行" class="${draft&&meaningfulDraft(draft)?'unsaved-row':'saved-row'}">${draft&&meaningfulDraft(draft)?'草稿':'✓'}</button><button class="remove-row" ${!state.records.some(r=>r.id===row.id)?`data-discard-daily="${esc(row.id)}"`:`data-delete="${esc(row.id)}"`} title="删除本行" aria-label="删除第${i+1}行">×</button></td></tr>`;
     }).join('')}</tbody></table></div>
     <button class="daily-add-row" data-new-daily="${day}">＋ 添加一行（不预留多余空白格）</button>
-    <div class="daily-editor-note">输入即自动保存为当前浏览器草稿，刷新后恢复；补全单号和金额后计入业绩并同步云端。名字为客户名字，与顶部的提成人员分开保存。一行只填“纽出”或“纽进”其中一列。到账时间按自定义规则推算（非银行承诺），整点30分按后档；转出时间请填写银行当地时间。拖动表头右边缘调列宽，左侧行号下边缘调行高。</div>
+    <div class="daily-editor-note">输入即自动保存为当前浏览器草稿，刷新后恢复；补全单号和金额后计入业绩并同步云端。名字为客户名字，与顶部的提成人员分开保存。一行只填“纽出”或“纽进”其中一列。转出银行、到账银行和备注均可手动编辑。拖动表头右边缘调列宽，左侧行号下边缘调行高。</div>
   </article>`;
 }
 function addDailyRow(day) {
@@ -1023,7 +1023,7 @@ $('canvas').addEventListener('input',event=>{
     dailyDrafts.set(id,draft);
   }
   draft.values[field]=input.value;draft.version++;
-  if(input.tagName==='TEXTAREA'){input.style.height='auto';input.style.height=Math.max(36,Math.min(360,input.scrollHeight))+'px';}
+  if(input.tagName==='TEXTAREA'){input.style.height='auto';input.style.height=Math.max(29,input.scrollHeight)+'px';}
   input.classList.remove('invalid');
   const tr=input.closest('tr');tr.classList.add('has-draft');
   const save=tr.querySelector('[data-save-daily]');save.textContent='草稿';save.className='unsaved-row';save.title='输入自动保存为当前浏览器草稿；补全单号和金额后计入业绩';
