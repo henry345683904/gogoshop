@@ -704,10 +704,10 @@ function validateDailyExchangeRates(values){
   }
 }
 function dailyRateControl(day){
-  return `<span class="daily-rate-control">${[['nzdToCny','每日纽换人汇率'],['cnyToNzd','每日人换纽汇率']].map(([direction,label])=>{
+  return `<span class="daily-rate-control">${[['nzdToCny','纽换人'],['cnyToNzd','人换纽']].map(([direction,label])=>{
     const key=day+':'+direction,value=dailyRateDrafts.get(key)??state.dailyDirectionalRates?.[day]?.[direction]??'';
     return `<label>${label}<input class="daily-rate-input" data-daily-rate="${esc(day)}" data-rate-direction="${direction}" aria-label="${esc(day)}${label}" type="text" inputmode="decimal" maxlength="19" placeholder="未设置" value="${esc(value)}"></label>`;
-  }).join('')}<button type="button" data-save-daily-rate="${esc(day)}">保存汇率</button><span data-rate-status="${esc(day)}" role="status">${[...dailyRateDrafts.keys()].some(k=>k.startsWith(day+':'))?'未保存':''}</span></span>`;
+  }).join('')}<span data-rate-status="${esc(day)}" role="status">${[...dailyRateDrafts.keys()].some(k=>k.startsWith(day+':'))?'未保存':''}</span></span>`;
 }
 function validateDailyDirectionalRates(values){
   if(!values||typeof values!=='object'||Array.isArray(values))throw Error('每日双向汇率格式不正确');
@@ -733,7 +733,22 @@ async function saveDailyExchangeRate(day){
       else delete s.dailyDirectionalRates[day][direction];
     }
   },()=>{for(const [key,value] of drafts)if(dailyRateDrafts.get(key)===value)dailyRateDrafts.delete(key);});
-  toast('每日双向汇率已保存');
+
+}
+const dailyRateSaveTimers=new Map();
+function scheduleDailyRateSave(day,delay=800){
+  clearTimeout(dailyRateSaveTimers.get(day));
+  dailyRateSaveTimers.set(day,setTimeout(async()=>{
+    dailyRateSaveTimers.delete(day);
+    if(pending){scheduleDailyRateSave(day,250);return;}
+    if(![...dailyRateDrafts.keys()].some(k=>k.startsWith(day+':')))return;
+    try{await saveDailyExchangeRate(day);}
+    catch(error){
+      const status=[...document.querySelectorAll('[data-rate-status]')].find(el=>el.dataset.rateStatus===day);
+      if(status)status.textContent='未保存：'+error.message;
+      toast(error.message+'（汇率未保存）');
+    }
+  },delay));
 }
 function setupDailyExchangeRate(){
   $('canvas').addEventListener('input',event=>{
@@ -741,17 +756,17 @@ function setupDailyExchangeRate(){
     const day=el.dataset.dailyRate,direction=el.dataset.rateDirection,key=day+':'+direction;
     if(el.value===(state.dailyDirectionalRates?.[day]?.[direction]??''))dailyRateDrafts.delete(key);
     else dailyRateDrafts.set(key,el.value);
-    el.closest('.daily-rate-control').querySelector('[data-rate-status]').textContent=[...dailyRateDrafts.keys()].some(k=>k.startsWith(day+':'))?'未保存':'';
+    el.closest('.daily-rate-control').querySelector('[data-rate-status]').textContent=[...dailyRateDrafts.keys()].some(k=>k.startsWith(day+':'))?'待自动保存':'';
+    scheduleDailyRateSave(day);
   });
-  $('canvas').addEventListener('click',run(async event=>{
-    const button=event.target.closest('[data-save-daily-rate]');
-    if(button)await saveDailyExchangeRate(button.dataset.saveDailyRate);
-  }));
+  $('canvas').addEventListener('change',event=>{
+    const el=event.target;if(el.matches('[data-daily-rate]')&&!editLocked)scheduleDailyRateSave(el.dataset.dailyRate,0);
+  });
   $('canvas').addEventListener('keydown',run(async event=>{
     const el=event.target;if(!el.matches('[data-daily-rate]'))return;
-    if(event.key==='Enter'){event.preventDefault();await saveDailyExchangeRate(el.dataset.dailyRate);}
+    if(event.key==='Enter'){event.preventDefault();scheduleDailyRateSave(el.dataset.dailyRate,0);}
     if(event.key==='Escape'){
-      event.preventDefault();dailyRateDrafts.delete(el.dataset.dailyRate+':'+el.dataset.rateDirection);
+      event.preventDefault();clearTimeout(dailyRateSaveTimers.get(el.dataset.dailyRate));dailyRateDrafts.delete(el.dataset.dailyRate+':'+el.dataset.rateDirection);
       el.value=state.dailyDirectionalRates?.[el.dataset.dailyRate]?.[el.dataset.rateDirection]??'';
       el.closest('.daily-rate-control').querySelector('[data-rate-status]').textContent=[...dailyRateDrafts.keys()].some(k=>k.startsWith(el.dataset.dailyRate+':'))?'未保存':'';
     }
