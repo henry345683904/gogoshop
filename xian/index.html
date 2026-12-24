@@ -104,6 +104,19 @@ footer #exportPath:empty{display:none}
 .daily-edit-table textarea.bank-input[data-bank-field=bankNote]{text-align:left}
 .never-lock{font-size:11px;padding:6px 9px;white-space:nowrap}
 .never-lock[aria-pressed=true]{background:#daf1df;border-color:#65af79;color:#216b37;font-weight:700}
+.table-font-control{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:10px;color:#52705e}
+.table-font-control select{font-size:11px;width:49px;padding:4px;border:1px solid #cbdcd0;border-radius:4px;background:white;color:#315b40}
+.daily-edit-controls{flex-wrap:wrap}
+.daily-edit-table,.daily-edit-table thead th,.daily-edit-table .row-index,
+.daily-edit-table .daily-cell,.daily-edit-table .bank-input,.daily-edit-table .bank-arrival{font-size:var(--table-font-size,11px);line-height:1.5}
+.daily-edit-table .daily-cell::placeholder{font-size:inherit}
+.daily-edit-table .bank-input{height:auto;min-height:26px}
+.daily-edit-table td>select.bank-input,.bank-inline select{height:auto;min-height:26px}
+.bank-inline select{width:max(84px,calc(var(--table-font-size,11px)*7.65))}
+.daily-edit-table td>select.bank-input{width:max(74px,calc(var(--table-font-size,11px)*6.7))}
+.bank-inline input[data-transfer-part=date]{width:max(46px,calc(var(--table-font-size,11px)*4.2));height:auto}
+.bank-inline input[data-transfer-part=time]{width:max(70px,calc(var(--table-font-size,11px)*6.4));height:auto}
+.bank-inline textarea[data-bank-field=bankNote]{line-height:1.5}
 </style></head>
 <body>
 <main>
@@ -347,6 +360,9 @@ function setupSummaryWidget() {
 
 let editSession = '', editLocked = true, deleteTarget = null;
 let cellEditMode='double';
+const tableFontSizes=[10,11,12,13,14,16,18,20];
+let tableFontSize=11;
+try{const saved=Number(localStorage.getItem('xian-table-font-size'));if(tableFontSizes.includes(saved))tableFontSize=saved;}catch{}
 let neverLock=false,lockToggleBusy=false;
 try{neverLock=localStorage.getItem('xian-never-lock')==='true';}catch{}
 function rememberNeverLock(value){
@@ -373,6 +389,7 @@ const toggleNeverLock=run(async()=>{
 try{cellEditMode=localStorage.getItem('xian-cell-edit-mode')==='single'?'single':'double';}catch{}
 function requireEditing() {if(editLocked)throw Error('当前已上锁，请先点击“解锁编辑”；解锁后双击单元格修改');}
 function updateSafety() {
+  document.documentElement.style.setProperty('--table-font-size',tableFontSize+'px');
   document.body.classList.toggle('editing-locked',editLocked);
   $('editLock').textContent=editLocked?'已上锁 · 点击解锁':'已解锁 · 点击上锁';
   $('editLock').setAttribute('aria-pressed',String(editLocked));
@@ -434,6 +451,14 @@ const toggleEditLock=run(async()=>{
   });
 function setupSafety() {
   $('editLock').onclick=toggleEditLock;
+  $('canvas').addEventListener('change',event=>{
+    if(!event.target.matches('[data-table-font-size]'))return;
+    const size=Number(event.target.value);if(!tableFontSizes.includes(size))return;
+    tableFontSize=size;
+    try{localStorage.setItem('xian-table-font-size',String(size));}catch{}
+    document.documentElement.style.setProperty('--table-font-size',size+'px');
+    fitBankNotes();fitCanvasSpace();
+  });
   $('canvas').addEventListener('click',event=>{
     const modeButton=event.target.closest('[data-cell-edit-mode]');
     if(modeButton){
@@ -788,7 +813,7 @@ function expandedDailySheet(day, records) {
   if (!records.length && !additions.length) {createDailyDraft(day); additions=[...dailyDrafts.values()].filter(d=>d.isNew&&d.person===person()&&d.date===day);}
   const rows=[...records,...additions.map(d=>({id:d.id,date:d.date,person:d.person}))], t=totals(records,rates());
   return `<article class="daily-editor" id="sheet-${day}" data-day="${day}" aria-label="${day}每日编辑">
-    <div class="daily-editor-heading"><div class="control-group"><button class="text-button" data-return-month>‹ 返回整月缩略图</button><h2>${day} 每日编辑</h2><span class="muted">${records.length} 单已保存</span></div><div class="daily-edit-controls"><div class="cell-edit-mode" role="group" aria-label="单元格编辑方式"><button data-cell-edit-mode="single" aria-pressed="false">单击编辑</button><button data-cell-edit-mode="double" aria-pressed="true">双击编辑</button></div><button id="dailyEditLock" class="daily-edit-lock" aria-pressed="true">已上锁 · 点击解锁</button><button id="dailyNeverLock" class="never-lock" aria-pressed="false">永不上锁</button></div><button data-new-daily="${day}" class="primary">＋ 添加一行</button></div>
+    <div class="daily-editor-heading"><div class="control-group"><button class="text-button" data-return-month>‹ 返回整月缩略图</button><h2>${day} 每日编辑</h2><span class="muted">${records.length} 单已保存</span></div><div class="daily-edit-controls"><label class="table-font-control">字号 <select data-table-font-size aria-label="表格字号">${[10,11,12,13,14,16,18,20].map(size=>`<option value="${size}"${size===tableFontSize?' selected':''}>${size}</option>`).join('')}</select></label><div class="cell-edit-mode" role="group" aria-label="单元格编辑方式"><button data-cell-edit-mode="single" aria-pressed="false">单击编辑</button><button data-cell-edit-mode="double" aria-pressed="true">双击编辑</button></div><button id="dailyEditLock" class="daily-edit-lock" aria-pressed="true">已上锁 · 点击解锁</button><button id="dailyNeverLock" class="never-lock" aria-pressed="false">永不上锁</button></div><button data-new-daily="${day}" class="primary">＋ 添加一行</button></div>
     <div class="daily-totals"><span>纽出 <b data-total="outgoing">${money(t.outgoing)}</b></span><span>纽进 <b data-total="incoming">${money(t.incoming)}</b></span><span>总金额 <b data-total="total">${money(t.total)}</b></span><span class="daily-commission">当日提成 <b data-total="commission">${commissionLabel(t)}</b></span>${dailyRateControl(day)}<span class="daily-save-hint">解锁后双击编辑 · 离开或Enter保存</span></div>
     <div class="daily-table-surface"><span class="table-lock-watermark" aria-hidden="true"><svg viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M32 61V40a28 28 0 0 1 56 0v21" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><rect x="16" y="59" width="88" height="68" rx="13" stroke="currentColor" stroke-width="9"/><circle cx="60" cy="89" r="7" fill="currentColor"/><path d="M60 95v13" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg></span><table class="daily-edit-table" aria-label="每日编辑表格"><colgroup><col class="row-number"><col class="customer-col"><col class="order-col"><col class="business-col"><col class="business-col"><col class="sending-bank-col"><col class="bank-remark-col"><col class="row-actions"></colgroup>
     <thead><tr><th class="row-index">#<span data-resize-column="0" class="column-resizer"></span></th>${[...dailyFields.map(([,label])=>label),'转出银行','备注','操作'].map((label,k)=>`<th scope="col">${label}<span data-resize-column="${k+1}" class="column-resizer"></span></th>`).join('')}</tr></thead>
