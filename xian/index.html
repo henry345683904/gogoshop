@@ -151,6 +151,9 @@ footer #exportPath:empty{display:none}
 .compact-toolbar .zoom-control button{padding:5px 7px}
 .canvas-caption{display:none}
 @media(max-width:1100px){.compact-toolbar-row{gap:7px}.compact-toolbar .workspace-bar{flex:none;gap:8px}.compact-toolbar .safety-bar #editHint{max-width:150px}}
+
+/* Keep view/date controls between performance summary and canvas. */
+.monthly-summary{margin-bottom:9px}.canvas-tools-strip{margin:0 0 8px;padding:5px 0;border-bottom:1px solid #e1e9e5}.canvas-tools-strip .toolbar-row-secondary{padding:0;gap:10px}.canvas-tools-strip .canvas-toolbar{justify-content:space-between}.canvas-tools-strip .safety-bar{margin-left:auto}.canvas-tools-strip .safety-bar #editHint{max-width:210px;font-size:10px}.summary-collapsed .canvas-tools-strip{margin-top:2px}@media(max-width:1100px){.canvas-tools-strip .safety-bar #editHint{max-width:130px}}
 </style></head>
 <body>
 <main>
@@ -1503,7 +1506,10 @@ function setupCompactToolbar(){
   bar.className='compact-toolbar';bar.setAttribute('aria-label','工作台功能');
   const first=document.createElement('div'),second=document.createElement('div');
   first.className='compact-toolbar-row toolbar-row-primary';second.className='compact-toolbar-row toolbar-row-secondary';
-  bar.append(first,second);main.prepend(bar);
+  bar.append(first);main.prepend(bar);
+  const canvasTools=document.createElement('div');canvasTools.className='compact-toolbar canvas-tools-strip';
+  canvasTools.setAttribute('aria-label','表格视图与日期');canvasTools.append(second);
+  $('monthlySummary').after(canvasTools);
   const cloud=document.querySelector('.cloud-bar');if(cloud)first.append(cloud);
   const workspace=document.querySelector('.workspace-bar');first.append(workspace);
   second.append(document.querySelector('.canvas-toolbar'),document.querySelector('.safety-bar'));
