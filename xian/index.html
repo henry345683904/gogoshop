@@ -159,7 +159,7 @@ footer #exportPath:empty{display:none}
 
   <div class="workspace-bar">
     <div class="control-group"><select id="person" hidden aria-hidden="true" tabindex="-1"></select><button id="prevMonth" aria-label="上个月">‹</button><input id="month" type="month" aria-label="月份"><button id="nextMonth" aria-label="下个月">›</button><span class="save-state" id="status" role="status">正在连接本机…</span></div>
-    <div class="control-group workspace-actions"><button id="sample" title="请从本地工作台备份后使用恢复导入">历史导入说明</button><button id="openOutput">打开 Excel 文件夹</button><button id="rates">提成规则</button><button id="backup" title="自动保留保存前快照，建议定期备份到其他磁盘">备份</button><button id="restore">恢复</button><button id="export">导出 Excel</button><button class="primary" id="newRecord">＋ 记一笔</button></div>
+    <div class="control-group workspace-actions"><button id="rates">提成规则</button><button id="export">导出 Excel</button></div>
   </div>
   <div class="safety-bar"><button id="editLock" aria-pressed="true">已上锁 · 点击解锁</button><button id="neverLock" class="never-lock" aria-pressed="false">永不上锁</button><span id="editHint">只读浏览，解锁后双击单元格才能修改</span><button id="viewHistory">修改历史</button></div>
   <div id="issues"></div>
@@ -186,7 +186,7 @@ footer #exportPath:empty{display:none}
   <form id="entry"><label for="date">业务日期</label><input id="date" type="date" required><div class="form-columns"><div><label for="order">单号</label><input id="order" required maxlength="80" placeholder="如 102" autocomplete="off"></div><div><label for="kind">业务类型</label><select id="kind"><option>纽进</option><option>纽出</option></select></div></div><label for="amount">金额</label><input id="amount" type="number" min=".01" max="9999999999.99" step=".01" required placeholder="0.00"><p class="muted">同一人员、同一天的单号不能重复；金额和提成自动计算。</p><div class="dialog-actions"><button type="submit" class="primary" id="submit">保存并继续</button><button type="button" id="saveClose">保存并关闭</button></div></form>
 </dialog>
 <dialog id="rateDialog"><div class="dialog-heading"><h2>自动提成规则</h2><button id="closeRate" aria-label="关闭提成规则">×</button></div><p class="rate-explanation">每人每月业绩＝纽进＋纽出。<br>低于5,000,000：全部业绩 × 0.04%（万分之四）。<br>达到5,000,000（含）：全部业绩 × 0.05%（万分之五）。<br>每日使用当月档位，按当天总金额计算；金额统一四舍五入到分。当月跨档后，每日提成自动重新计算。不是只对超出部分计提。<br>旧手工比例保留在备份中，但不再参与计算。历史月份也按本规则重新展示。</p><form id="rateForm" hidden><input id="rateIn"><input id="rateOut"></form></dialog>
-<input type="file" id="file" accept=".json" hidden><div id="toast" role="status" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <dialog id="historyDialog"><div class="dialog-heading"><h2>修改历史查询</h2><button id="closeHistory" aria-label="关闭修改历史">×</button></div><div class="history-filters"><input id="historySearch" type="search" placeholder="单号、名字、修改内容关键词" aria-label="历史关键词"><label>修改起日<input id="historyFrom" type="date"></label><label>修改止日<input id="historyTo" type="date"></label><select id="historyAction" aria-label="历史操作类型"><option value="">全部操作</option><option>修改</option><option>新增</option><option>删除</option><option>提成设置</option><option>当日汇率</option><option>每日双向汇率</option><option>人员</option><option>核对事项</option></select><button id="historyReset">清除筛选</button><button id="historyReload">刷新历史</button></div><p class="muted">按修改时间筛选，关键词匹配修改前和修改后的内容。查询当前已加载记录，可加载更早历史；只读查看，不回滚数据。</p><p id="historyCount" role="status"></p><div id="historyList"></div><button id="historyMore" hidden>加载更早历史</button></dialog>
 <dialog id="deleteDialog"><h2>确认删除这笔记录？</h2><p id="deleteDescription"></p><p class="muted">删除将影响每日、每月金额和提成；操作会记入修改历史并保留保存前快照。</p><div class="dialog-actions"><button id="cancelDelete" autofocus>取消，不删除</button><button id="confirmDelete" class="danger">确认删除</button></div></dialog>
 <script src="/store-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="module">function amountCents(value) {
@@ -468,7 +468,7 @@ function updateSafety() {
     input.readOnly=true;input.classList.remove('editing-cell');
     input.title=editLocked?'已上锁，请先解锁':`${gesture}编辑此格`;
   }
-  for(const button of document.querySelectorAll('[data-new-daily],[data-add],[data-save-daily],[data-delete],[data-discard-daily],[data-switch],#newRecord,#sample,#restore,#rates,#rateShortcut'))
+  for(const button of document.querySelectorAll('[data-new-daily],[data-add],[data-save-daily],[data-delete],[data-discard-daily],[data-switch],#rates,#rateShortcut'))
     button.disabled=editLocked||pending>0;
   for(const input of document.querySelectorAll('.bank-input')){input.disabled=editLocked;input.tabIndex=editLocked?-1:0;}
   for(const el of document.querySelectorAll('[data-daily-rate],[data-save-daily-rate]'))el.disabled=editLocked||pending>0;
@@ -803,7 +803,7 @@ async function api(path, body) { return cloudApi(path,body);
 }
 */ }
 function setBusy() {
-  for (const id of ['person','month','prevMonth','nextMonth','rates','rateShortcut','sample','restore','export','submit','saveClose'])
+  for (const id of ['person','month','prevMonth','nextMonth','rates','rateShortcut','export','submit','saveClose'])
     $(id).disabled = pending > 0 || exportBusy;
 }
 function mutate(change, afterSave) {
@@ -1134,7 +1134,6 @@ $('columns').onchange = () => {syncView(); $('viewport').scrollLeft = 0;};
 $('hideEmpty').onchange = () => renderCanvas(monthly());
 function setZoom(value) {zoom = Math.max(50,Math.min(140,value)); syncView();}
 $('zoomOut').onclick = () => setZoom(zoom-10); $('zoomIn').onclick = () => setZoom(zoom+10); $('zoomReset').onclick = () => setZoom(100);
-$('newRecord').onclick = () => addDailyRow(selectedDay());
 $('entry').onsubmit = run(async event => {event.preventDefault(); await submitEntry(false);});
 $('saveClose').onclick = run(() => submitEntry(true));
 $('closeEntry').onclick = closeEntry;
@@ -1150,35 +1149,13 @@ $('rateForm').onsubmit = run(async event => {
   await mutate(s => {s.rates[p] = r;}); $('rateDialog').close(); toast('日提成和月提成已重新计算');
 });
 
-$('backup').onclick = () => {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})), a = document.createElement('a');
-  a.href = url; a.download = `提成备份-${localDate()}.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
-};
-$('restore').onclick = () => $('file').click();
-$('file').onchange = run(async () => {
-  try {
-    const file = $('file').files[0]; if (!file) return;
-    const next = JSON.parse(await file.text());
-    if (!confirm('备份将替换当前账本的全部人员和记录（登录云端时将同步影响其他设备），保存前保留历史。继续？')) return;
-    await mutate(s => {for (const k of Object.keys(s)) delete s[k]; Object.assign(s,next);});
-    toast('备份已恢复');
-  } finally {$('file').value = '';}
-});
-$('sample').onclick = run(async () => {
-  toast('请从本地工作台下载JSON备份，再解锁并点击“恢复”导入。私人账本没有上传到网站。'); return;
-  const sample = await api('sample',{});
-  await mutate(s => {s.people=[...new Set([...s.people,...sample.people])]; s.records.push(...sample.records); s.issues.push(...sample.issues);});
-  $('person').value = '先亚静'; mode = 'month'; $('month').value = '2026-07'; $('selectedDay').value = '2026-07-01'; render();
-  toast('已导入，日期问题请展开黄色核对事项');
-});
 $('export').onclick = run(async () => {
   if (pending || exportBusy) return; exportBusy = true; setBusy(); $('export').textContent = '正在生成…';
   try {
     const result = await api('export',{person:person(),month:month()});
-    $('exportPath').textContent = '已生成：' + result.path; toast('Excel 已生成，点击下方“打开 Excel 文件夹”查看');
+    $('exportPath').textContent = '已生成：' + result.path; toast('Excel 已生成，请在浏览器下载记录中查看');
   } finally {exportBusy = false; setBusy(); updateSafety(); $('export').textContent = '导出 Excel';}
 });
-$('openOutput').onclick = run(() => api('open-output',{}));
 window.addEventListener('beforeunload', event => {
   const dirty = [...document.querySelectorAll('.edit-cell')].some(input => {
     const row = state?.records.find(r => r.id === input.dataset.record);
@@ -1344,9 +1321,9 @@ const dirtyCloudView=()=>pending>0||dailyRateDrafts.size>0||[...dailyDrafts.valu
 function cloudStatus(){
   const unavailable=cloudCheckingSession||cloudRequestBusy||(cloudUser&&!cloudReady);
   for(const id of ['editLock','dailyEditLock','neverLock','dailyNeverLock'])if($(id))$(id).disabled=!!unavailable||pending>0;
-  for(const id of ['backup','export'])$(id).disabled=!!unavailable||pending>0||exportBusy;
+  for(const id of ['export'])$(id).disabled=!!unavailable||pending>0||exportBusy;
   if(unavailable)
-    for(const button of document.querySelectorAll('[data-daily-rate],[data-save-daily-rate],[data-new-daily],[data-add],[data-save-daily],[data-delete],[data-discard-daily],#newRecord,#restore,#sample,#backup,#export'))button.disabled=true;
+    for(const button of document.querySelectorAll('[data-daily-rate],[data-save-daily-rate],[data-new-daily],[data-add],[data-save-daily],[data-delete],[data-discard-daily],#export'))button.disabled=true;
   $('cloudLogin').disabled=cloudRequestBusy||cloudCheckingSession;
   $('cloudLogout').disabled=cloudRequestBusy||pending>0;
   $('cloudMigrate').disabled=cloudRequestBusy||pending>0||editLocked;
