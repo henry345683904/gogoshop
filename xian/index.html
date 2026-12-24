@@ -129,6 +129,28 @@ footer #exportPath:empty{display:none}
 
 /* Compact daily directional rates. */
 .daily-edit-controls .daily-rate-control{width:auto;padding:5px 7px;gap:7px;border-width:1px;border-radius:7px}.daily-edit-controls .daily-rate-control label{gap:2px;font-size:10px}.daily-edit-controls .daily-rate-input{width:112px;font-size:18px;padding:4px 6px;border-radius:5px}.daily-edit-controls .daily-rate-control button{font-size:10px;padding:5px 7px}.daily-edit-controls .daily-rate-control [data-rate-status]:empty{display:none}@media(max-width:650px){.daily-edit-controls .daily-rate-control{width:auto;padding:5px;gap:6px}.daily-edit-controls .daily-rate-input{width:105px;font-size:17px}.daily-edit-controls .daily-rate-control label{font-size:10px}}
+
+/* Two compact toolbar rows; no employee management UI. */
+#person[hidden]{display:none!important}
+.compact-toolbar{display:grid;gap:5px;margin-bottom:7px;min-width:0}
+.compact-toolbar-row{display:flex;align-items:center;gap:10px;min-width:0;overflow-x:auto;scrollbar-width:thin;padding:3px 0}
+.compact-toolbar-row>*{flex-shrink:0}
+.compact-toolbar .cloud-bar{margin:0;padding:4px 7px;flex-wrap:nowrap;white-space:nowrap;gap:6px}
+.compact-toolbar #cloudMessage{display:none}
+.compact-toolbar .workspace-bar{display:flex;flex:1;flex-wrap:nowrap;margin:0;gap:12px;min-width:max-content}
+.compact-toolbar .workspace-bar>.control-group{width:auto;flex-wrap:nowrap;gap:5px}
+.compact-toolbar .workspace-actions{margin-left:auto}
+.compact-toolbar .workspace-bar .save-state{font-size:10px;max-width:none;white-space:nowrap}
+.compact-toolbar .canvas-toolbar{display:flex;flex-wrap:nowrap;gap:12px;flex:1;min-width:max-content}
+.compact-toolbar .canvas-toolbar>.control-group{flex-wrap:nowrap;width:auto;gap:5px}
+.compact-toolbar .safety-bar{margin:0;flex-wrap:nowrap;white-space:nowrap;gap:7px}
+.compact-toolbar .safety-bar #editHint{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.compact-toolbar .safety-bar #viewHistory{margin-left:0}
+.compact-toolbar button,.compact-toolbar input,.compact-toolbar select{font-size:11px;padding:5px 7px}
+.compact-toolbar .segmented button{padding:5px 9px}
+.compact-toolbar .zoom-control button{padding:5px 7px}
+.canvas-caption{display:none}
+@media(max-width:1100px){.compact-toolbar-row{gap:7px}.compact-toolbar .workspace-bar{flex:none;gap:8px}.compact-toolbar .safety-bar #editHint{max-width:150px}}
 </style></head>
 <body>
 <main>
@@ -136,7 +158,7 @@ footer #exportPath:empty{display:none}
 <dialog id="cloudDialog"><div class="dialog-heading"><h2>提成工作台专用登录</h2><button id="closeCloud" aria-label="关闭云端登录">×</button></div><p class="muted">此工作台仅供专用账号 xian 使用。电脑、手机登录同一账号即可查看同一本云端账本，不需要输入邮箱。</p><form id="cloudForm"><label for="cloudEmail">登录账号</label><input id="cloudEmail" type="text" value="xian" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required><label for="cloudPassword">密码</label><input id="cloudPassword" type="password" autocomplete="current-password" required><button type="submit" class="primary" id="cloudSubmit">登录并查看</button><p id="cloudError" role="status"></p></form><p class="muted">不开放注册，其他商城账号不能访问此云端工作台。密码不写入网页源码；不要在公共设备上保存登录。原本地账本不会自动上传。</p></dialog>
 
   <div class="workspace-bar">
-    <div class="control-group"><select id="person" aria-label="人员"></select><button id="addPerson" title="新增人员">＋ 人员</button><span class="divider"></span><button id="prevMonth" aria-label="上个月">‹</button><input id="month" type="month" aria-label="月份"><button id="nextMonth" aria-label="下个月">›</button><span class="save-state" id="status" role="status">正在连接本机…</span></div>
+    <div class="control-group"><select id="person" hidden aria-hidden="true" tabindex="-1"></select><button id="prevMonth" aria-label="上个月">‹</button><input id="month" type="month" aria-label="月份"><button id="nextMonth" aria-label="下个月">›</button><span class="save-state" id="status" role="status">正在连接本机…</span></div>
     <div class="control-group workspace-actions"><button id="sample" title="请从本地工作台备份后使用恢复导入">历史导入说明</button><button id="openOutput">打开 Excel 文件夹</button><button id="rates">提成规则</button><button id="backup" title="自动保留保存前快照，建议定期备份到其他磁盘">备份</button><button id="restore">恢复</button><button id="export">导出 Excel</button><button class="primary" id="newRecord">＋ 记一笔</button></div>
   </div>
   <div class="safety-bar"><button id="editLock" aria-pressed="true">已上锁 · 点击解锁</button><button id="neverLock" class="never-lock" aria-pressed="false">永不上锁</button><span id="editHint">只读浏览，解锁后双击单元格才能修改</span><button id="viewHistory">修改历史</button></div>
@@ -446,7 +468,7 @@ function updateSafety() {
     input.readOnly=true;input.classList.remove('editing-cell');
     input.title=editLocked?'已上锁，请先解锁':`${gesture}编辑此格`;
   }
-  for(const button of document.querySelectorAll('[data-new-daily],[data-add],[data-save-daily],[data-delete],[data-discard-daily],[data-switch],#newRecord,#addPerson,#sample,#restore,#rates,#rateShortcut'))
+  for(const button of document.querySelectorAll('[data-new-daily],[data-add],[data-save-daily],[data-delete],[data-discard-daily],[data-switch],#newRecord,#sample,#restore,#rates,#rateShortcut'))
     button.disabled=editLocked||pending>0;
   for(const input of document.querySelectorAll('.bank-input')){input.disabled=editLocked;input.tabIndex=editLocked?-1:0;}
   for(const el of document.querySelectorAll('[data-daily-rate],[data-save-daily-rate]'))el.disabled=editLocked||pending>0;
@@ -781,7 +803,7 @@ async function api(path, body) { return cloudApi(path,body);
 }
 */ }
 function setBusy() {
-  for (const id of ['person','month','prevMonth','nextMonth','rates','rateShortcut','sample','restore','export','addPerson','submit','saveClose'])
+  for (const id of ['person','month','prevMonth','nextMonth','rates','rateShortcut','sample','restore','export','submit','saveClose'])
     $(id).disabled = pending > 0 || exportBusy;
 }
 function mutate(change, afterSave) {
@@ -1108,7 +1130,6 @@ $('locate').onclick = () => focusDay(selectedDay());
 $('month').onchange = () => changeMonth(month());
 function moveMonth(delta) {const [y,m] = month().split('-').map(Number), d = new Date(Date.UTC(y,m-1+delta,1)); changeMonth(`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}`);}
 $('prevMonth').onclick = () => moveMonth(-1); $('nextMonth').onclick = () => moveMonth(1);
-$('person').onchange = () => {render(); storeView();};
 $('columns').onchange = () => {syncView(); $('viewport').scrollLeft = 0;};
 $('hideEmpty').onchange = () => renderCanvas(monthly());
 function setZoom(value) {zoom = Math.max(50,Math.min(140,value)); syncView();}
@@ -1128,10 +1149,7 @@ $('rateForm').onsubmit = run(async event => {
   if ($('rateOut').value !== '') r.纽出 = $('rateOut').value;
   await mutate(s => {s.rates[p] = r;}); $('rateDialog').close(); toast('日提成和月提成已重新计算');
 });
-$('addPerson').onclick = run(async () => {
-  const p = prompt('人员姓名')?.trim(); if (!p) return;
-  await mutate(s => {s.people.push(p);}); $('person').value = p; render();
-});
+
 $('backup').onclick = () => {
   const url = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})), a = document.createElement('a');
   a.href = url; a.download = `提成备份-${localDate()}.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -1328,7 +1346,7 @@ function cloudStatus(){
   for(const id of ['editLock','dailyEditLock','neverLock','dailyNeverLock'])if($(id))$(id).disabled=!!unavailable||pending>0;
   for(const id of ['backup','export'])$(id).disabled=!!unavailable||pending>0||exportBusy;
   if(unavailable)
-    for(const button of document.querySelectorAll('[data-daily-rate],[data-save-daily-rate],[data-new-daily],[data-add],[data-save-daily],[data-delete],[data-discard-daily],#newRecord,#restore,#sample,#addPerson,#backup,#export'))button.disabled=true;
+    for(const button of document.querySelectorAll('[data-daily-rate],[data-save-daily-rate],[data-new-daily],[data-add],[data-save-daily],[data-delete],[data-discard-daily],#newRecord,#restore,#sample,#backup,#export'))button.disabled=true;
   $('cloudLogin').disabled=cloudRequestBusy||cloudCheckingSession;
   $('cloudLogout').disabled=cloudRequestBusy||pending>0;
   $('cloudMigrate').disabled=cloudRequestBusy||pending>0||editLocked;
@@ -1503,6 +1521,18 @@ async function setupCloud(){
   window.addEventListener('focus',()=>refreshCloud(true));
 }
 
+function setupCompactToolbar(){
+  const main=document.querySelector('main'),bar=document.createElement('div');
+  bar.className='compact-toolbar';bar.setAttribute('aria-label','工作台功能');
+  const first=document.createElement('div'),second=document.createElement('div');
+  first.className='compact-toolbar-row toolbar-row-primary';second.className='compact-toolbar-row toolbar-row-secondary';
+  bar.append(first,second);main.prepend(bar);
+  const cloud=document.querySelector('.cloud-bar');if(cloud)first.append(cloud);
+  const workspace=document.querySelector('.workspace-bar');first.append(workspace);
+  second.append(document.querySelector('.canvas-toolbar'),document.querySelector('.safety-bar'));
+  const hint=$('editHint');hint.title=hint.textContent;
+}
+setupCompactToolbar();
 setupSummaryWidget();
 setupSafety();
 setupDailyExchangeRate();
