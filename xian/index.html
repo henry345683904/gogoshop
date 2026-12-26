@@ -215,7 +215,7 @@ function monthlyTier(records) {
   return {rule:'monthly-tier-5m-v1',rate:performance>=500000000?'0.05':'0.04',performance};
 }
 function totals(records, rates = monthlyTier(records)) {
-  const result = {incoming: 0, outgoing: 0, count: records.length, commission: null};
+  const result = {incoming: 0, outgoing: 0, count: records.filter(r=>Number(r.amount)>0).length, commission: null};
   for (const row of records) result[row.kind === '纽进' ? 'incoming' : 'outgoing'] += amountCents(row.amount);
   result.total = result.incoming + result.outgoing;
   if(rates.rule==='monthly-tier-5m-v1')
@@ -259,10 +259,10 @@ function dailyValues(row = {}) {
 }
 function dailyRecord(values, base) {
   const v = Object.fromEntries(Object.entries(values).map(([k,value]) => [k,k==='reportText'?String(value):String(value).trim()]));
-  if (!v.order || v.order.length > 80) throw Error('请填写单号（最多80字）');
+  if ((!v.order&&!base.autoSaved) || v.order.length > 80) throw Error('请填写单号（最多80字）');
   if (v.outgoing && v.incoming) throw Error('一行只能填写“纽出”或“纽进”其中一列，请先清空另一列');
   const amount = v.outgoing || v.incoming;
-  if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0 || Number(amount) > 9999999999.99)
+  if (!(base.autoSaved&&amount==='')&&(!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0 || Number(amount) > 9999999999.99))
     throw Error('请在纽出或纽进中填写大于0的金额，最多两位小数');
   if (v.customerName.length > 120) throw Error('名字最多120字');
   if (v.exchangeRate && (!/^\d+(\.\d{1,8})?$/.test(v.exchangeRate) || Number(v.exchangeRate) <= 0 || Number(v.exchangeRate) > 9999999999))
@@ -469,6 +469,7 @@ function updateSafety() {
     dailyLock.disabled=pending>0;
     dailyLock.onclick=toggleEditLock;
   }
+  if(!editLocked&&!pending)for(const [id,draft] of dailyDrafts)if(meaningfulDraft(draft))scheduleRowAutoSave(id);
   const gesture=cellEditMode==='single'?'单击':'双击';
   $('editHint').textContent=editLocked?`只读浏览，解锁后${gesture}单元格修改`:`${gesture}单元格编辑，离开或Enter保存；${neverLock?'已开启永不上锁':'刷新自动上锁'}`;
   const hint=document.querySelector('.daily-save-hint');
@@ -914,10 +915,10 @@ function expandedDailySheet(day, records) {
         <th class="row-index" scope="row">${i+1}<span class="row-resizer" data-resize-row="${esc(row.id)}"></span></th>${dailyFields.map(([field,label,type,max])=>{
           const shared=`class="daily-cell" data-daily-record="${esc(row.id)}" data-daily-field="${field}" aria-label="第${i+1}行${label}"`;
           return `<td class="timestamp-cell">${type==='textarea'?`<textarea ${shared} rows="1" maxlength="${max}" placeholder="填写报单内容">${esc(values[field])}</textarea>`:`<input ${shared} type="${type}" value="${esc(values[field])}" ${max?`maxlength="${max}"`:''} ${type==='number'?`min="${field==='convertedAmount'?'0':field==='exchangeRate'?'.00000001':'.01'}" max="9999999999.99" step="${field==='exchangeRate'?'.00000001':'.01'}"`:''} placeholder="${field==='customerName'?'名字':field==='order'?'单号':''}">`}${cellInputTime(values,field)}</td>`;
-        }).join('')}${bankEditor(row,values,i,day)}<td class="daily-row-tools"><button data-save-daily="${esc(row.id)}" title="${draft?'草稿已自动保存在当前浏览器，点击尝试保存为正式记录':'已保存，可点击再次保存'}" aria-label="保存第${i+1}行" class="${draft&&meaningfulDraft(draft)?'unsaved-row':'saved-row'}">${draft&&meaningfulDraft(draft)?'草稿':'✓'}</button><button class="remove-row" ${!state.records.some(r=>r.id===row.id)?`data-discard-daily="${esc(row.id)}"`:`data-delete="${esc(row.id)}"`} title="删除本行" aria-label="删除第${i+1}行">×</button></td></tr>`;
+        }).join('')}${bankEditor(row,values,i,day)}<td class="daily-row-tools"><button data-save-daily="${esc(row.id)}" title="${draft?'正在自动保存，点击重试':'已保存，可点击再次保存'}" aria-label="保存第${i+1}行" class="${draft&&meaningfulDraft(draft)?'unsaved-row':'saved-row'}">${draft&&meaningfulDraft(draft)?'待保存':'✓'}</button><button class="remove-row" ${!state.records.some(r=>r.id===row.id)?`data-discard-daily="${esc(row.id)}"`:`data-delete="${esc(row.id)}"`} title="删除本行" aria-label="删除第${i+1}行">×</button></td></tr>`;
     }).join('')}</tbody></table></div>
     <button class="daily-add-row" data-new-daily="${day}">＋ 添加一行（不预留多余空白格）</button>
-    <div class="daily-editor-note">输入即自动保存为当前浏览器草稿，刷新后恢复；补全单号和金额后计入业绩并同步云端。名字为客户名字，与顶部的提成人员分开保存。一行只填“纽出”或“纽进”其中一列。转出银行、到账银行和备注均可手动编辑。拖动表头右边缘调列宽，左侧行号下边缘调行高。</div>
+    <div class="daily-editor-note">输入后自动保存，登录云端时自动同步；单号、金额可稍后补充，未填金额不计入业绩。名字为客户名字，与顶部的提成人员分开保存。一行只填“纽出”或“纽进”其中一列。转出银行、到账银行和备注均可手动编辑。拖动表头右边缘调列宽，左侧行号下边缘调行高。</div>
   </article>`;
 }
 function addDailyRow(day) {
@@ -926,16 +927,27 @@ function addDailyRow(day) {
   const input=[...$('canvas').querySelectorAll('.daily-cell')].find(el=>el.dataset.dailyRecord===id);
   input?.focus();
 }
+const rowAutoSaveTimers=new Map();
+function scheduleRowAutoSave(id,delay=800){
+  clearTimeout(rowAutoSaveTimers.get(id));
+  rowAutoSaveTimers.set(id,setTimeout(async()=>{
+    rowAutoSaveTimers.delete(id);
+    if(editLocked||!dailyDrafts.has(id))return;
+    if(pending){scheduleRowAutoSave(id,250);return;}
+    try{await commitDailyRow(id);}
+    catch(error){
+      const button=[...document.querySelectorAll('[data-save-daily]')].find(el=>el.dataset.saveDaily===id);
+      if(button){button.textContent='保存失败';button.title=error.message;}
+      toast('未保存：'+error.message+'；输入已暂存在当前浏览器，请勿清理网站数据');
+    }
+  },delay));
+}
 async function commitDailyRow(id, explicit=false) {
   const draft=dailyDrafts.get(id); if (!draft) return true;
   const v={...draft.values}, version=draft.version;
-  if (!v.order.trim() || (!v.outgoing.trim() && !v.incoming.trim())){
-    const saved=persistDailyDrafts();
-    if(explicit&&saved)toast('已自动保存草稿，刷新后会恢复；补全单号和金额后计入业绩（草稿仅保存在当前浏览器）');
-    return false;
-  }
+  if(!meaningfulDraft(draft)&&!state.records.some(row=>row.id===id))return true;
   const base=state.records.find(row=>row.id===id)||{id,person:draft.person,date:draft.date};
-  const row=dailyRecord(v,base);
+  const row=dailyRecord(v,{...base,autoSaved:true});
   await mutate(s=>{
     const index=s.records.findIndex(r=>r.id===id);
     if (index<0) s.records.push(row); else s.records[index]={...s.records[index],...row};
@@ -1119,10 +1131,11 @@ $('canvas').addEventListener('input',event=>{
   }
   draft.values[field]=input.value;draft.version++;
   updateCellInputTime(input,draft.values);
+  scheduleRowAutoSave(id);
   if(input.tagName==='TEXTAREA'){input.style.height='auto';input.style.height=Math.max(29,input.scrollHeight)+'px';}
   input.classList.remove('invalid');
   const tr=input.closest('tr');tr.classList.add('has-draft');
-  const save=tr.querySelector('[data-save-daily]');save.textContent='草稿';save.className='unsaved-row';save.title='输入自动保存为当前浏览器草稿；补全单号和金额后计入业绩';
+  const save=tr.querySelector('[data-save-daily]');save.textContent='待保存';save.className='unsaved-row';save.title='输入后自动保存；未填金额不计业绩';
 });
 $('canvas').addEventListener('change',run(async event=>{
   const input=event.target;if(!input.matches('.daily-cell'))return;
@@ -1219,7 +1232,7 @@ function validateBrowserState(s){
   for(const r of s.records){
     if(!r.id||ids.has(r.id)||!s.people.includes(r.person)||!monthDays(String(r.date).slice(0,7)).includes(r.date)||!['纽进','纽出'].includes(r.kind))throw Error('记录编号、人员、日期或类型不正确');
     const key=JSON.stringify([r.person,r.date,r.order]);
-    if(keys.has(key))throw Error('同一人员、同一天的单号重复');
+    if(r.order&&keys.has(key))throw Error('同一人员、同一天的单号重复');
     dailyRecord(dailyValues(r),r);ids.add(r.id);keys.add(key);
   }
   for(const [p,rs] of Object.entries(s.rates)){
