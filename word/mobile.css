@@ -114,7 +114,7 @@ main > .eyebrow, main > h1, main > .intro, main > .climate, aside { display: non
 }
 .guess .num { display: none; }
 .guess .word { grid-column: 1; grid-row: 1; font-size: 13px; font-weight: 600; color: #608392; }
-.guess .score { grid-column: 2; grid-row: 1; font-size: 13px; font-weight: 650; color: #326d80; }
+.guess .score { grid-column: 2; grid-row: 1; font-size: 13px; font-weight: 650; color: var(--heat); }
 .guess .bar {
   position: absolute;
   left: 0;
@@ -129,7 +129,7 @@ main > .eyebrow, main > h1, main > .intro, main > .climate, aside { display: non
 .guess .bar i {
   min-width: 3px;
   border-radius: inherit;
-  background: linear-gradient(100deg,#80c6ee,#347d99);
+  background: var(--heat);
   box-shadow: inset 0 1px 1px rgba(255,255,255,.5);
 }
 #history:not(.expanded) .mobile-omitted { display: none; }
