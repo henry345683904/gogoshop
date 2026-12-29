@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f7fa">
+<title>词温 · 猜中那个词</title>
+<script src="./lucide.min.js"></script>
+<style>
+:root{font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:#202b36;background:#f5f7fa;letter-spacing:0;font-synthesis:none}*{box-sizing:border-box}body{margin:0}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #87cfc0;outline-offset:3px}button{border:0}header{height:78px;border-bottom:1px solid #e4e9ec;display:flex;align-items:center;justify-content:space-between;max-width:980px;margin:auto;padding:0 24px}.brand{display:flex;gap:12px;align-items:center}.brand-icon{width:34px;height:34px;border-radius:8px;background:#156e60;display:grid;place-items:center;color:white;font-size:23px}.brand strong{font-size:21px}.brand small{margin-left:10px;color:#85909c;font-size:12px}.tools{display:flex;gap:8px}.icon{width:37px;height:37px;border:1px solid #dfe5e8;border-radius:7px;background:white;color:#667482;font-size:20px}.layout{max-width:980px;margin:48px auto;display:grid;grid-template-columns:minmax(0,600px) 236px;gap:48px;padding:0 24px}.eyebrow{display:flex;align-items:center;gap:8px;font-size:12px;color:#74818b}.dot{height:7px;width:7px;border-radius:50%;background:#32a68a}h1{font-size:32px;margin:16px 0 10px}p{color:#7a8693;font-size:14px;line-height:1.7}.intro{margin:0 0 28px}.climate{position:relative;display:grid;grid-template-columns:104px 1fr;gap:25px;align-items:center;padding:24px 0 30px;border-bottom:1px solid #e0e6ea}.gauge{width:100px;height:100px}.gauge text{font-weight:750;fill:#253440}.reading small{color:#8a959e;font-size:12px}.reading h2{font-size:23px;margin:7px 0}.reading p{font-size:12px;margin:0}.track{height:5px;border-radius:8px;overflow:hidden;background:linear-gradient(90deg,#81bddb,#9bd9bd,#f0cf75,#ef8869);margin-top:17px}.pin{height:5px;background:#243d3c;width:0;transition:width .5s}form{display:flex;gap:10px;margin-top:27px}input{width:100%;min-width:0;height:52px;border:1px solid #d5dfe2;border-radius:7px;padding:0 16px;background:white;font-size:15px}.submit{flex-shrink:0;background:#156e60;color:white;border-radius:7px;padding:0 22px;font-size:14px;font-weight:650}.message{min-height:44px;font-size:13px;margin:10px 0 0;color:#527669;line-height:1.6}.history-head{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.history-head h2{font-size:15px}.tabs{display:flex;gap:4px;padding:3px;background:#e8edef;border-radius:6px}.tabs button{padding:5px 9px;border-radius:4px;color:#85909b;background:transparent;font-size:11px}.tabs button.active{background:white;color:#253b39;box-shadow:0 1px 3px #0001}.columns{display:grid;grid-template-columns:38px 1fr 90px;gap:10px;padding:13px 10px;color:#94a0a9;font-size:11px;border-bottom:1px solid #e0e6ea}.columns span:last-child{text-align:right}.guess{display:grid;grid-template-columns:38px minmax(0,1fr) 90px;gap:10px;align-items:center;padding:16px 10px;border-bottom:1px solid #e4e9ec}.num{font-size:12px;color:#94a0a9}.word{font-size:14px;font-weight:650;overflow-wrap:anywhere}.score{text-align:right;font-size:14px;font-weight:750;color:var(--heat)}.bar{height:3px;margin-top:7px;background:#e6eceb;border-radius:3px;overflow:hidden}.bar i{display:block;width:var(--pct);height:100%;background:var(--heat)}.empty{text-align:center;padding:30px 12px;color:#8f9ba4;font-size:13px}.sprout{font-size:30px;display:block;margin-bottom:12px}aside{border-left:1px solid #e0e6ea;padding-left:28px;padding-top:5px}.aside-title{font-size:11px;letter-spacing:0;color:#929ca6}.stats{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:22px 0 30px}.stats strong{font-size:25px;display:block;font-weight:600}.stats small{font-size:11px;color:#94a0a9;display:block;margin-top:6px}.aside-section{padding:23px 0;border-top:1px solid #e0e6ea}.aside-section h3{margin:0 0 16px;font-size:12px}.legend{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#82909a;margin:13px 0}.legend b{font-weight:500;color:#56626e}.legend i{display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%}.hint-btn{background:white;border:1px solid #d8e2e4;color:#36695c;border-radius:6px;width:100%;padding:11px;font-size:12px}.hint-btn:disabled{opacity:.5;cursor:default}.hint-text{font-size:12px;color:#6b7c82;line-height:1.8}.footer{font-size:11px;color:#a0aab2;margin-top:26px;line-height:1.8}.win{display:none;margin:18px 0;padding:18px;background:#e5f4ed;border-left:3px solid #26997b}.win.visible{display:block}.win h2{font-size:18px;margin:0 0 8px}.win button{margin-top:8px;padding:10px 20px;background:#156e60;color:white;border-radius:5px}dialog{border:1px solid #dce5e6;border-radius:8px;padding:26px;max-width:420px;width:calc(100% - 32px);color:#253d3b}dialog::backdrop{background:#152a3959}dialog h2{font-size:19px;margin-top:0}dialog p{font-size:13px}dialog button{padding:10px 18px;background:#156e60;color:white;border-radius:5px}.hidden{display:none!important}@media(max-width:720px){header{height:66px;padding:0 20px}.brand small{display:none}.layout{display:flex;flex-direction:column;margin:28px auto;gap:28px;padding:0 20px}h1{font-size:28px}.climate{grid-template-columns:90px 1fr;gap:15px}.gauge{width:88px;height:88px}aside{border-left:0;border-top:1px solid #dfe6e9;padding:22px 0}.stats{margin:16px 0;grid-template-columns:repeat(2,100px)}.aside-section{padding:18px 0}.legend-list{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.submit{padding:0 16px}.footer{margin-top:12px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style>.mobile-title,.mobile-answer,.mobile-history-heading,.mobile-hint-panel,.mobile-bottom-note,.mobile-history-more{display:none}</style>
+<link rel="stylesheet" href="./mobile.css" media="(max-width: 720px)">
+</head>
+<body>
+<header><div class="brand"><span class="brand-icon" aria-hidden="true">≈</span><strong>词温</strong><small>跟着词义，慢慢靠近。</small></div><div class="mobile-title"><i data-lucide="cloud" aria-hidden="true"></i><strong>词海寻踪</strong></div><div class="tools"><button class="icon" id="new" title="换一道题" aria-label="换一道题">↻</button><button class="icon" id="help" title="游戏说明" aria-label="游戏说明">?</button></div></header>
+<div class="layout"><main>
+<section class="mobile-answer glass-surface" aria-label="隐藏的答案"><small id="mobileRound">第 01 轮</small><div id="maskedWord">？ ？</div><span id="mobileBest">每个猜测，都是一条线索</span></section>
+<div class="eyebrow"><span class="dot"></span><span id="roundLabel">词义探索</span></div>
+<h1>猜中那个词。</h1><p class="intro">一个藏起来的中文词，等你一步步靠近。</p>
+<section class="climate" aria-label="最佳接近度"><svg class="gauge" viewBox="0 0 100 100" role="img" aria-label="接近度仪表"><circle cx="50" cy="50" r="43" fill="none" stroke="#e2e9eb" stroke-width="7"/><circle id="arc" cx="50" cy="50" r="43" fill="none" stroke="#64acb7" stroke-width="7" stroke-linecap="round" stroke-dasharray="270.18" stroke-dashoffset="270.18" transform="rotate(-90 50 50)"/><text id="gaugeText" x="50" y="55" text-anchor="middle" font-size="21">—</text><text x="50" y="71" text-anchor="middle" font-size="8" style="fill:#94a0aa">接近度</text></svg><div class="reading"><small>目前最近的猜测</small><h2 id="bestWord">还没有脚印</h2><p id="temperature">第一个词，就是探索的起点。</p><div class="track"><div class="pin" id="pin"></div></div></div></section>
+<form id="form"><label class="hidden" for="answer">你的猜测</label><input id="answer" placeholder="输入你想到的词，例如：苹果" autocomplete="off" maxlength="24" required><button class="submit">试一试 ↗</button></form>
+<p class="message" id="message" role="status" aria-live="polite"></p>
+<section class="win" id="win"><h2>找到了，正是这个词！</h2><p id="winText"></p><button id="next">开始下一题 →</button></section>
+<section id="historyPanel" class="glass-surface"><div class="mobile-history-heading"><h2><i data-lucide="chart-no-axes-column-increasing" aria-hidden="true"></i>契合度记录</h2><span id="mobileCount">已猜 0 次</span></div><div class="history-head"><h2>你的探索记录 <span id="count" style="color:#929fa7;font-weight:400;font-size:12px">0</span></h2><div class="tabs" aria-label="记录排序"><button id="sortScore" class="active" aria-pressed="true">按接近度</button><button id="sortTime" aria-pressed="false">按时间</button></div></div><div class="columns"><span>次序</span><span>猜测</span><span>接近度</span></div><div id="history"></div><button id="expandHistory" class="mobile-history-more">查看全部记录</button></section>
+<section class="mobile-hint-panel glass-surface" aria-label="提示操作"><h2><i data-lucide="wand-sparkles" aria-hidden="true"></i>一点灵感</h2><div class="mobile-hint-actions"><button data-hint-step="1" title="查看大方向"><span><i data-lucide="eye"></i></span><strong>洞察</strong><small>大致方向</small></button><button data-hint-step="2" title="查看词语类别"><span><i data-lucide="lightbulb"></i></span><strong>暗示</strong><small>词语类别</small></button><button data-hint-step="3" title="查看首字线索"><span><i data-lucide="sparkles"></i></span><strong>灵光</strong><small>首字线索</small></button><button id="mobileReset" title="换一个词"><span><i data-lucide="rotate-cw"></i></span><strong>重置</strong><small>换一个词</small></button></div><div id="mobileHints" aria-live="polite"></div></section>
+<div class="mobile-bottom-note" id="mobileHintCount">免费提示 3 / 3</div>
+</main><aside><span class="aside-title">这一轮的旅程</span><div class="stats"><div><strong id="attempts">0</strong><small>有效猜测</small></div><div><strong id="bestStat">—</strong><small>最佳接近度</small></div></div><section class="aside-section"><h3>温度指南</h3><div class="legend-list"><div class="legend"><span><i style="background:#e87858"></i>滚烫</span><b>80% 以上</b></div><div class="legend"><span><i style="background:#d7ad45"></i>温暖</span><b>55–80%</b></div><div class="legend"><span><i style="background:#64a98c"></i>微凉</span><b>30–55%</b></div><div class="legend"><span><i style="background:#69a5c1"></i>冰冷</span><b>30% 以下</b></div></div></section><section class="aside-section"><h3>换一个角度</h3><button class="hint-btn" id="hint">✧ 给我一点提示</button><div class="hint-text" id="hints"></div></section><div class="footer">不必一猜即中。<br>每一个词，都让方向更清晰。</div></aside></div>
+<dialog id="dialog"><h2 id="dialogTitle"></h2><p id="dialogText"></p><div id="dialogActions"></div></dialog>
+<script>
+// Each word shares category and semantic features; no character-overlap scoring.
+const groups=[
+['水果','植物 食物 水果','苹果 梨 桃子 杏子 李子','树上 圆形 多汁 温带'],
+['柑橘','植物 食物 水果','橙子 橘子 柚子 柠檬','树上 酸味 果皮 柑橘'],
+['热带水果','植物 食物 水果','香蕉 菠萝 芒果 椰子 榴莲','热带 香甜 果皮'],
+['浆果','植物 食物 水果','草莓 蓝莓 葡萄 桑葚','小巧 香甜 多汁'],
+['瓜类','植物 食物 水果','西瓜 哈密瓜 甜瓜','夏天 多汁 瓜类'],
+['蔬菜','植物 食物 蔬菜','白菜 菠菜 生菜 芹菜','叶片 绿色 烹饪'],
+['根茎','植物 食物 蔬菜','土豆 红薯 胡萝卜 萝卜','地下 根茎 烹饪'],
+['果蔬','植物 食物 蔬菜','番茄 黄瓜 茄子 南瓜','果实 烹饪'],
+['主食','食物 烹饪 谷物','米饭 面条 馒头 饺子 面包','主食 饱腹'],
+['甜点','食物 烹饪 甜味','蛋糕 饼干 冰淇淋 巧克力 糖果','甜点 零食'],
+['饮品','食物 饮料 液体','牛奶 咖啡 茶 果汁 豆浆','杯子 饮用'],
+['宠物','动物 哺乳 陆地','猫 狗 兔子 仓鼠','家庭 宠物 毛发'],
+['家畜','动物 哺乳 陆地','羊 牛 猪 马','农场 毛发'],
+['猛兽','动物 哺乳 陆地','老虎 狮子 豹子 狼','野外 捕猎 肉食'],
+['森林动物','动物 哺乳 陆地','熊猫 猴子 松鼠 鹿','森林 毛发'],
+['鸟类','动物 鸟类 天空','麻雀 鹦鹉 鸽子 老鹰 燕子','翅膀 飞行 羽毛'],
+['家禽','动物 鸟类 陆地','鸡 鸭 鹅','农场 羽毛'],
+['海洋动物','动物 水生 海洋','海豚 鲸鱼 鲨鱼 海龟 章鱼','游泳 海水'],
+['昆虫','动物 昆虫 小巧','蝴蝶 蜜蜂 蚂蚁 蜻蜓 蚊子','野外 六足'],
+['交通','交通 工具 出行','汽车 公交车 出租车 卡车','陆地 轮子 公路'],
+['轨道交通','交通 工具 出行','火车 地铁 高铁 电车','陆地 轨道 车站'],
+['远途交通','交通 工具 出行','飞机 轮船 直升机 游艇','远途 发动机'],
+['骑行','交通 工具 出行','自行车 摩托车 电动车 滑板','陆地 轮子 骑行'],
+['电子产品','工具 电子 科技','手机 电脑 平板 相机','屏幕 数码'],
+['家电','工具 电子 家庭','冰箱 洗衣机 空调 电视','家用 电器'],
+['家具','物品 家庭 家具','桌子 椅子 沙发 床 衣柜','室内 木材'],
+['学习用品','物品 学习 工具','铅笔 钢笔 橡皮 尺子 笔记本','书写 学校'],
+['阅读','物品 学习 文化','书 报纸 杂志 字典','纸张 阅读'],
+['球类','运动 体育 球类','足球 篮球 排球 网球 乒乓球 羽毛球','比赛 球场'],
+['运动','运动 体育 健身','跑步 游泳 骑车 爬山 跳绳','锻炼 身体'],
+['乐器','物品 音乐 艺术','钢琴 吉他 小提琴 笛子 鼓','演奏 声音'],
+['天气','自然 天空 天气','雨 雪 风 雷 闪电 冰雹','气象 户外'],
+['天体','自然 天空 宇宙','太阳 月亮 星星 地球 火星','天文 星体'],
+['地形','自然 地理 风景','山 森林 沙漠 草原 湖泊 河流 海洋','户外 地表'],
+['花卉','植物 自然 花卉','玫瑰 百合 向日葵 郁金香 莲花','花朵 园艺'],
+['树木','植物 自然 树木','松树 柳树 枫树 竹子 银杏','森林 叶片'],
+['职业','人物 工作 职业','医生 护士 老师 警察 厨师 消防员','社会 服务'],
+['场所','建筑 地点 城市','医院 学校 银行 超市 餐厅 图书馆','室内 公共'],
+['衣物','物品 服装 生活','衬衫 裤子 裙子 外套 毛衣','穿着 布料'],
+['配饰','物品 服装 生活','帽子 围巾 手套 袜子 鞋子','穿戴 配饰'],
+['情绪','抽象 心理 情绪','开心 难过 愤怒 害怕 惊讶 紧张','感受 内心'],
+['季节','自然 时间 季节','春天 夏天 秋天 冬天','气候 周期']
+];
+groups.push(
+['水果','植物 食物 水果','石榴 猕猴桃 火龙果 荔枝 龙眼 荔枝干 山竹 木瓜 牛油果 百香果 杨梅 樱桃 柿子 枇杷 无花果 橄榄 山楂 海棠 红枣 青枣 冬枣 乌梅 梅子 杨桃 人参果 黄桃 油桃 水蜜桃 蟠桃 沙果 车厘子','香甜 果实'],
+['蔬菜','植物 食物 蔬菜','西兰花 花菜 包菜 娃娃菜 油菜 空心菜 韭菜 香菜 蒜苗 茼蒿 莴笋 芥菜 苋菜 豆芽 茭白 竹笋 莲藕 山药 芋头 秋葵 苦瓜 丝瓜 冬瓜 西葫芦 豌豆 扁豆 四季豆 豇豆 毛豆 玉米 蘑菇 香菇 金针菇 木耳 银耳 洋葱 大蒜 生姜 辣椒 青椒 彩椒','烹饪 菜园'],
+['食材','食物 烹饪 食材','鸡蛋 鸭蛋 鹌鹑蛋 豆腐 豆皮 腐竹 面粉 大米 糯米 小米 燕麦 小麦 黄豆 绿豆 红豆 黑豆 花生 芝麻 核桃 杏仁 腰果 栗子 松子 开心果','厨房 营养'],
+['肉食','食物 烹饪 肉类','鸡肉 鸭肉 牛肉 羊肉 猪肉 排骨 五花肉 火腿 香肠 培根 牛排 烤鸭 炸鸡 肉丸','荤菜 蛋白质'],
+['海鲜','食物 动物 水生','鱼 虾 螃蟹 龙虾 扇贝 牡蛎 生蚝 鲍鱼 鱿鱼 海参 三文鱼 鲈鱼 带鱼 鲤鱼 鲫鱼 金枪鱼 鳗鱼','海鲜 烹饪'],
+['饭菜','食物 烹饪 主食','包子 花卷 烧饼 油条 煎饼 馄饨 汤圆 粽子 月饼 炒饭 炒面 拉面 米线 米粉 螺蛳粉 汉堡 披萨 三明治 寿司 热狗 春卷 肉夹馍 凉皮 肠粉 烧卖 馕','饱腹 餐厅'],
+['菜肴','食物 烹饪 菜肴','火锅 烧烤 麻辣烫 炖菜 红烧肉 宫保鸡丁 鱼香肉丝 麻婆豆腐 糖醋排骨 酸菜鱼 炸酱面 北京烤鸭 佛跳墙 沙拉 咖喱 浓汤 鸡汤','餐厅 厨房'],
+['调料','食物 烹饪 调料','盐 糖 醋 酱油 蚝油 料酒 胡椒 花椒 八角 孜然 芥末 番茄酱 辣椒酱 沙拉酱 蜂蜜 黄油 奶油 芝士','厨房 味道'],
+['饮品','食物 饮料 液体','水 矿泉水 纯净水 汽水 可乐 雪碧 苏打水 奶茶 酸奶 红茶 绿茶 乌龙茶 普洱茶 龙井 抹茶 柠檬水 橙汁 苹果汁 西瓜汁 椰汁 热巧克力 拿铁 美式 浓缩咖啡 卡布奇诺','杯子 饮用'],
+['酒类','食物 饮料 液体','啤酒 白酒 红酒 葡萄酒 黄酒 米酒 威士忌 伏特加 香槟 鸡尾酒','酒精 酿造'],
+['甜点','食物 烹饪 甜味','布丁 甜甜圈 泡芙 马卡龙 曲奇 棉花糖 果冻 雪糕 冰棍 蛋挞 华夫饼 铜锣烧 提拉米苏 慕斯 芒果干 薯片 爆米花 果脯','零食 甜点'],
+['宠物','动物 哺乳 陆地','金毛 拉布拉多 哈士奇 柯基 泰迪 牧羊犬 吉娃娃 萨摩耶 布偶猫 橘猫 狸花猫 波斯猫 暹罗猫 英短 美短 龙猫 荷兰猪','家庭 宠物 毛发'],
+['野生动物','动物 哺乳 陆地','大象 长颈鹿 斑马 犀牛 河马 骆驼 袋鼠 考拉 狐狸 浣熊 树懒 水獭 貂 猩猩 狒狒 刺猬 穿山甲 蝙蝠 海狸 野猪 羚羊 北极熊 棕熊 黑熊 梅花鹿 雪豹 猎豹','野外 毛发'],
+['水生动物','动物 水生 海洋','海豹 海狮 海象 企鹅 水母 海星 海马 海胆 蚌 河豚 小丑鱼 鲸鲨 旗鱼 锯鳐 软体动物','游泳 水域'],
+['爬行动物','动物 陆地 冷血','蛇 蜥蜴 鳄鱼 壁虎 乌龟 变色龙 蟒蛇 眼镜蛇','鳞片 爬行'],
+['两栖动物','动物 水生 陆地','青蛙 蟾蜍 蝾螈 娃娃鱼','冷血 池塘'],
+['鸟类','动物 鸟类 天空','乌鸦 喜鹊 天鹅 孔雀 仙鹤 丹顶鹤 啄木鸟 猫头鹰 布谷鸟 黄鹂 金丝雀 喜鹊 海鸥 鸵鸟 火烈鸟 大雁 鸬鹚 蜂鸟','羽毛 鸟巢'],
+['昆虫','动物 昆虫 小巧','苍蝇 蟑螂 蝗虫 蟋蟀 蝉 螳螂 萤火虫 瓢虫 甲虫 蚕 飞蛾 蚱蜢','野外 六足'],
+['小动物','动物 小巧 无脊椎','蜘蛛 蜗牛 蚯蚓 蜈蚣 蝎子 蛞蝓','地面 潮湿'],
+['植物','植物 自然 生长','草 树 花 叶子 树叶 树枝 树根 树干 花瓣 花蕊 种子 果实 苔藓 蕨类 仙人掌 芦荟 绿萝 吊兰 多肉 蒲公英 三叶草','绿色 光合'],
+['花卉','植物 自然 花卉','牡丹 菊花 梅花 兰花 桃花 樱花 桂花 茉莉 栀子花 康乃馨 薰衣草 绣球 牵牛花 杜鹃 紫罗兰 风信子 水仙 满天星','花朵 园艺'],
+['树木','植物 自然 树木','柏树 榕树 杨树 槐树 橡树 椰树 棕榈 桦树 梧桐 桃树 苹果树 柳枝 果树','森林 叶片'],
+['环境','自然 地理 风景','大自然 风景 生态 环境 土壤 土地 泥土 岩石 石头 沙子 泥沙 矿石 水晶 钻石 黄金 白银 铜 铁 煤 石油 天然气','地表 资源'],
+['地形','自然 地理 风景','高山 山峰 山谷 山坡 山顶 山脚 丘陵 平原 高原 盆地 峡谷 悬崖 洞穴 火山 冰川 雪山 山脉 绿洲 湿地 沼泽 荒漠','户外 地表'],
+['水域','自然 地理 水生','小溪 溪流 江河 长江 黄河 湖 湖水 池塘 瀑布 海湾 海滩 沙滩 岛屿 半岛 海岛 海浪 潮汐 珊瑚礁 北冰洋 太平洋 大西洋 印度洋','水域 风景'],
+['天气','自然 天空 天气','云 雾 霜 露 露水 彩虹 晴天 阴天 下雨 下雪 刮风 暴雨 小雨 雷雨 暴雪 台风 飓风 龙卷风 沙尘暴 雾霾 阳光 云朵 乌云 白云 朝霞 晚霞 日出 日落','气象 户外'],
+['天文','自然 天空 宇宙','宇宙 太空 银河 银河系 星系 星球 行星 恒星 卫星 流星 彗星 陨石 黑洞 星座 北斗星 北极星 金星 木星 水星 土星 海王星 天王星 火箭 宇航员 空间站','天文 远方'],
+['时间','抽象 时间 生活','时间 时刻 秒 分钟 小时 早晨 中午 下午 傍晚 晚上 夜晚 深夜 凌晨 白天 昨天 今天 明天 后天 前天 周末 星期 月份 年份 今年 去年 明年 过去 现在 未来 永远','日期 周期'],
+['节日','文化 时间 节日','春节 元宵节 清明节 端午节 七夕 中秋节 重阳节 国庆节 劳动节 儿童节 教师节 元旦 圣诞节 感恩节 情人节 生日 新年','庆祝 团聚'],
+['亲友','人物 家庭 关系','爸爸 妈妈 父亲 母亲 父母 儿子 女儿 孩子 宝宝 婴儿 哥哥 姐姐 弟弟 妹妹 爷爷 奶奶 外公 外婆 祖父 祖母 丈夫 妻子 老公 老婆 叔叔 阿姨 姑姑 舅舅 朋友 同学 同事 邻居 伙伴 家人','亲情 陪伴'],
+['职业','人物 工作 职业','学生 教授 校长 司机 飞行员 船长 农民 工人 工程师 程序员 设计师 画家 作家 诗人 记者 主持人 演员 歌手 舞者 音乐家 运动员 教练 裁判 服务员 快递员 外卖员 清洁工 保安 军人 律师 法官 会计 商人 老板 店员 经理 科学家 宇航员','社会 服务'],
+['医疗','健康 医疗 身体','病人 患者 疾病 感冒 发烧 咳嗽 头痛 药 药片 胶囊 针筒 绷带 口罩 体温计 听诊器 救护车 手术 治疗 急救 护理 体检 疫苗 牙医 牙科','医院 健康'],
+['身体','身体 人物 生物','头 头发 脸 眼睛 鼻子 嘴巴 耳朵 牙齿 舌头 脖子 肩膀 手 手指 手掌 手臂 胳膊 肚子 腰 背 腿 脚 脚趾 膝盖 皮肤 骨头 肌肉 血液 心脏 肺 胃 大脑 肝脏 肾脏','器官 生命'],
+['情绪','抽象 心理 情绪','快乐 悲伤 忧愁 忧郁 兴奋 激动 平静 安静 焦虑 担心 忧虑 孤独 寂寞 幸福 满足 失望 绝望 希望 感动 思念 想念 害羞 尴尬 羡慕 嫉妒 自豪 骄傲 后悔 内疚 厌恶 感激 喜欢 讨厌 爱 恨 爱情 友情 亲情','感受 内心'],
+['品质','抽象 人物 品质','勇敢 胆小 善良 诚实 撒谎 热情 冷漠 温柔 耐心 细心 粗心 聪明 笨拙 勤劳 懒惰 坚强 脆弱 自信 自卑 谦虚 乐观 悲观 认真 负责 幽默 慷慨 自私','性格 内心'],
+['颜色','抽象 视觉 颜色','红色 黄色 蓝色 绿色 白色 黑色 紫色 橙色 粉色 灰色 棕色 青色 金色 银色 深蓝 浅绿 五颜六色 彩色','色彩 光线'],
+['感觉','抽象 感知 状态','冷 热 温暖 寒冷 炎热 凉爽 柔软 坚硬 光滑 粗糙 甜 酸 苦 辣 咸 香 臭 好吃 难吃 漂亮 美丽 丑陋 明亮 黑暗 清晰 模糊 安全 危险 安全感','感受 判断'],
+['日常动作','行为 生活 身体','吃饭 喝水 睡觉 起床 刷牙 洗脸 洗澡 穿衣 做饭 洗菜 切菜 炒菜 洗碗 打扫 扫地 拖地 洗衣 晾衣 买菜 购物 散步 走路 奔跑 跳跃 坐下 站立 躺下 看 听 说话 聊天 唱歌 跳舞 笑 哭 呼吸 休息','日常 动作'],
+['学习工作','行为 学习 工作','学习 读书 阅读 写字 写作 考试 上课 下课 上学 放学 毕业 作业 复习 预习 记忆 思考 提问 回答 理解 研究 工作 上班 下班 加班 开会 办公 出差 编程 设计 创作 画画 拍照 摄影 翻译','知识 活动'],
+['运动','运动 体育 健身','登山 徒步 露营 钓鱼 冲浪 滑雪 溜冰 滑冰 潜水 跳水 瑜伽 舞蹈 拳击 摔跤 跆拳道 武术 体操 举重 射箭 击剑 赛跑 马拉松 越野 棒球 高尔夫 保龄球 台球 橄榄球 冰球','锻炼 比赛'],
+['文化艺术','文化 艺术 娱乐','电影 电视剧 动画片 动漫 卡通 纪录片 喜剧 悲剧 戏剧 话剧 京剧 歌曲 音乐 演唱会 音乐会 歌词 旋律 节奏 绘画 油画 水彩 国画 书法 雕塑 小说 散文 诗歌 童话 故事 寓言 漫画 相声 魔术','创作 欣赏'],
+['乐器','物品 音乐 艺术','古筝 二胡 琵琶 扬琴 唢呐 葫芦丝 萨克斯 长笛 单簧管 小号 手风琴 口琴 尤克里里 大提琴 电子琴 架子鼓 木琴','演奏 声音'],
+['游戏','文化 娱乐 游戏','游戏 电子游戏 网游 手游 电脑游戏 棋盘 象棋 围棋 国际象棋 跳棋 五子棋 扑克 麻将 拼图 积木 乐高 捉迷藏 猜谜 谜语 猜词 答案 词语 汉字 成语','思考 规则'],
+['数码','工具 电子 科技','笔记本电脑 台式电脑 显示器 键盘 鼠标 耳机 音箱 音响 麦克风 录音机 收音机 摄像头 摄像机 打印机 扫描仪 复印机 路由器 交换机 服务器 充电器 充电宝 电池 数据线 插座 电线 手电筒 智能手表 游戏机 无人机 机器人','电力 数字'],
+['软件网络','科技 电子 网络','网络 互联网 网站 网页 浏览器 搜索引擎 软件 程序 应用 系统 数据 文件 文件夹 文档 表格 图片 视频 音频 邮件 短信 电话 微信 账号 密码 下载 上传 安装 更新 登录 注册 人工智能 算法 数据库 云计算 芯片','计算 信息'],
+['家电','工具 电子 家庭','微波炉 烤箱 电饭煲 电磁炉 电水壶 豆浆机 榨汁机 破壁机 电风扇 取暖器 电热毯 吸尘器 扫地机器人 洗碗机 烘干机 电吹风 热水器 加湿器 净化器','家用 电器'],
+['家具家居','物品 家庭 家具','书桌 餐桌 茶几 书柜 鞋柜 床头柜 凳子 摇椅 躺椅 婴儿床 床垫 枕头 被子 床单 毯子 毛毯 窗帘 地毯 靠垫 镜子 挂钟 闹钟 台灯 吊灯 花瓶 相框 盆栽','室内 起居'],
+['生活用品','物品 家庭 生活','杯子 水杯 茶杯 玻璃杯 碗 盘子 筷子 勺子 叉子 刀 锅 平底锅 菜刀 菜板 碟子 水壶 保温杯 饭盒 水桶 脸盆 牙刷 牙膏 毛巾 浴巾 肥皂 香皂 洗发水 沐浴露 洗衣液 洗洁精 纸巾 卫生纸 垃圾桶 垃圾袋 衣架 雨伞 钥匙 锁 钱包 背包 行李箱','日用 容器'],
+['工具','物品 工具 劳动','锤子 钳子 螺丝刀 扳手 电钻 锯子 斧头 铲子 锄头 镰刀 梯子 绳子 胶带 剪刀 针 线 螺丝 钉子 胶水 订书机 回形针 图钉 画笔 毛笔 蜡笔 水彩笔 记号笔 圆珠笔 修正带 文具盒 书包','手工 使用'],
+['服装','物品 服装 生活','上衣 T恤 短袖 长袖 卫衣 风衣 大衣 棉衣 羽绒服 西装 礼服 婚纱 旗袍 汉服 校服 制服 睡衣 泳衣 内衣 牛仔裤 短裤 长裤 运动裤 半身裙 连衣裙','穿着 布料'],
+['鞋帽','物品 服装 生活','运动鞋 皮鞋 拖鞋 凉鞋 高跟鞋 靴子 雨靴 帆布鞋 棒球帽 草帽 毛线帽 眼镜 墨镜 太阳镜 项链 戒指 耳环 手链 手镯 领带 皮带 发夹 发带 围裙','穿戴 配饰'],
+['交通','交通 工具 出行','轿车 客车 货车 面包车 越野车 跑车 赛车 救火车 消防车 警车 校车 洒水车 垃圾车 拖拉机 挖掘机 推土机 压路机 三轮车 人力车 公路 摩托 游轮 帆船 皮划艇 潜水艇 宇宙飞船 热气球 滑翔机 缆车 磁悬浮','运输 旅途'],
+['城市设施','建筑 地点 城市','街道 马路 道路 人行道 斑马线 红绿灯 路灯 公交站 车站 火车站 地铁站 机场 港口 码头 隧道 桥梁 大桥 高速公路 停车场 加油站 充电站','交通 公共'],
+['场所','建筑 地点 城市','商店 商场 购物中心 便利店 菜市场 书店 药店 理发店 咖啡馆 奶茶店 面包店 电影院 剧院 博物馆 美术馆 科技馆 体育馆 游泳馆 健身房 公园 动物园 植物园 游乐园 水族馆 广场 酒店 宾馆 旅馆 民宿 饭店 食堂 教室 实验室 操场 办公室 工厂 仓库 农场 牧场 果园 菜园','人群 活动'],
+['房屋','建筑 家庭 生活','家 房子 住宅 公寓 别墅 平房 大楼 高楼 摩天楼 厨房 卧室 客厅 餐厅 浴室 卫生间 阳台 走廊 楼梯 电梯 房间 屋顶 墙壁 地板 天花板 窗户 门 大门 庭院 花园 围墙 栅栏','居住 空间'],
+['经济','抽象 社会 经济','钱 金钱 现金 货币 人民币 美元 纽币 银行卡 信用卡 支付 工资 收入 支出 利润 成本 价格 价值 余额 账户 储蓄 存款 贷款 股票 基金 债券 黄金 投资 理财 商业 生意 公司 企业 合同 订单 发票 收据 快递 包裹','交易 财务'],
+['国家城市','地理 地点 社会','中国 新西兰 澳大利亚 美国 加拿大 英国 法国 德国 日本 韩国 新加坡 印度 巴西 俄罗斯 意大利 西班牙 北京 上海 广州 深圳 成都 重庆 杭州 南京 武汉 西安 苏州 天津 香港 澳门 台北 奥克兰 惠灵顿 悉尼 墨尔本 伦敦 巴黎 纽约 东京','地域 城市'],
+['数量空间','抽象 数学 空间','数字 数学 数量 加法 减法 乘法 除法 圆 圆形 正方形 三角形 长方形 球体 立方体 方向 东 西 南 北 上 下 左 右 里面 外面 前面 后面 中间 远 近 大 小 长 短 高 低 宽 窄 重 轻 快 慢','概念 比较'],
+['社会概念','抽象 社会 生活','生活 人生 生命 梦想 理想 目标 成功 失败 努力 坚持 机会 运气 命运 自由 和平 战争 历史 文化 科学 技术 教育 知识 智慧 真理 规则 法律 道德 公平 正义 责任 信任 尊重 友谊 合作 竞争 团队 世界 社会 国家 人类','概念 关系']
+);
+groups.push(
+ ['常用物品','物品 工具 生活','计算器 冰柜 手机壳 保护膜 贴膜 屏幕膜 钢化膜 手机膜 手机支架 手机充电器 蓝牙耳机 智能音箱 电动牙刷 电子书 阅读器 指甲刀 梳子 剃须刀 手表 纸 纸张 钱币 硬币 纸币','日常 使用'],
+ ['常用食物','植物 食物 水果','菠萝蜜 葱 大葱 小葱','食材 饮食'],
+ ['自然生物','自然 动物 植物','小熊猫 鸟 翅膀 羊毛 花粉 星空','野外 生物'],
+ ['活动概念','行为 生活 健身','运动 健身 通信 演奏 语文 跑鞋 飞行','活动 日常']
+);
+const unique={
+苹果:'红色 脆甜',梨:'清脆 润喉',桃子:'粉色 绒毛',香蕉:'黄色 弯曲',西瓜:'绿色 红瓤',草莓:'红色 种子',柠檬:'黄色 酸涩',葡萄:'成串 酿酒',
+猫:'喵叫 猫科',狗:'汪叫 忠诚',羊:'羊毛 咩叫',牛:'牛奶 哞叫',熊猫:'黑白 竹子',老虎:'条纹 猫科',狮子:'鬃毛 猫科',海豚:'聪明 哺乳',鲸鱼:'巨大 哺乳',
+手机:'便携 通信',电脑:'键盘 编程',飞机:'翅膀 飞行 机场',轮船:'海洋 水面 港口',自行车:'脚踏 环保',太阳:'白天 光热',月亮:'夜晚 卫星',雪:'白色 冬天',雨:'水滴 阴天',
+钢琴:'琴键 黑白',吉他:'琴弦 弹奏',篮球:'投篮 橙色',足球:'踢球 草地',医生:'治疗 医院',老师:'教学 学校',冰箱:'制冷 食物',书:'阅读 知识'
+};
+const words=new Map();groups.forEach(([category,base,list,extra],g)=>list.split(' ').forEach(word=>{
+ const features=new Set((base+' '+extra+' '+(unique[word]||'')).split(' '));
+ if(words.has(word)){for(const f of features)words.get(word).features.add(f);return;}
+ words.set(word,{word,category,g,features});
+}));
+const aliases={小狗:'狗',小猫:'猫',绵羊:'羊',绵羊们:'羊',番薯:'红薯',西红柿:'番茄',土豆泥:'土豆',单车:'自行车',脚踏车:'自行车',的士:'出租车',巴士:'公交车',计算机:'电脑',移动电话:'手机',电视机:'电视',开心的:'开心',高兴:'开心',愉快:'开心',伤心:'难过',大海:'海洋',月球:'月亮',太阳花:'向日葵',荷花:'莲花',熊猫宝宝:'熊猫'};
+Object.assign(aliases,{
+ 小白兔:'兔子',白兔:'兔子',兔:'兔子',狗狗:'狗',猫咪:'猫',喵咪:'猫',狗子:'狗',汪星人:'狗',喵星人:'猫',大熊猫:'熊猫',国宝熊猫:'熊猫',小熊猫:'浣熊',
+ 菠萝蜜:'菠萝蜜',奇异果:'猕猴桃',凤梨:'菠萝',番茄:'番茄',马铃薯:'土豆',地瓜:'红薯',洋芋:'土豆',大白菜:'白菜',卷心菜:'包菜',甘蓝:'包菜',花椰菜:'花菜',青花菜:'西兰花',香葱:'葱',
+ 花生米:'花生',鸡子:'鸡蛋',豆奶:'豆浆',冰激凌:'冰淇淋',冰激淋:'冰淇淋',雪条:'冰棍',优格:'酸奶',奶酪:'芝士',乳酪:'芝士',
+ 爸:'爸爸',妈:'妈妈',爹:'爸爸',娘:'妈妈',老爸:'爸爸',老妈:'妈妈',姥姥:'外婆',姥爷:'外公',爱人:'妻子',媳妇:'妻子',小朋友:'孩子',
+ 手机电话:'手机',手提电脑:'笔记本电脑',笔电:'笔记本电脑',计算器:'计算器',鼠标器:'鼠标',冰柜:'冰柜',电冰箱:'冰箱',冷气机:'空调',空调机:'空调',风扇:'电风扇',吹风机:'电吹风',电灯:'台灯',
+ 公共汽车:'公交车',公交:'公交车',自行车子:'自行车',脚踏车:'自行车',出租汽车:'出租车',地铁列车:'地铁',航空器:'飞机',航天员:'宇航员',
+ 高兴:'开心',欢乐:'快乐',喜悦:'快乐',伤心:'难过',悲痛:'悲伤',生气:'愤怒',气愤:'愤怒',恐惧:'害怕',恐慌:'害怕',吃惊:'惊讶',惊奇:'惊讶',忧伤:'悲伤',
+ 语文书:'书',书籍:'书',图书:'书',书本:'书',眼睛镜:'眼镜',日光:'阳光',下雨天:'下雨',下雪天:'下雪',春季:'春天',夏季:'夏天',秋季:'秋天',冬季:'冬天',
+ 爬山:'爬山',慢跑:'跑步',疾跑:'跑步',骑自行车:'骑车',单反相机:'相机',摄影机:'摄像机',照相机:'相机',新西兰元:'纽币',纽元:'纽币',美金:'美元'
+});
+delete aliases.土豆泥;delete aliases.小熊猫;delete aliases.爱人;
+// Cross-category features connect uses, environments and concepts, rather than shared characters.
+const relations=[
+ ['苹果 梨 桃子 樱桃 草莓 西瓜 葡萄 果汁 苹果汁 橙子 橙汁','果味 水分'],
+ ['牛 牛奶 奶茶 酸奶 奶酪 芝士 奶油 黄油','乳制品 奶源'],
+ ['鸡 鸭 鹅 鸡蛋 鸭蛋 鸡肉 鸭肉','禽类 饮食来源'],
+ ['羊 绵羊 羊毛 毛衣 围巾 手套 羊肉','羊类 羊毛'],
+ ['猫 老虎 狮子 豹子 雪豹 猎豹 布偶猫 橘猫 波斯猫','猫科 肉食'],
+ ['狗 狼 狐狸 金毛 哈士奇 柯基 拉布拉多','犬科 嗅觉'],
+ ['医生 护士 医院 病人 患者 牙医 手术 药 药片 口罩 救护车 治疗 体检','医疗 健康'],
+ ['老师 学生 学校 教室 校长 教授 上课 下课 考试 作业 书 铅笔 钢笔 学习 语文 数学','教学 教育'],
+ ['厨师 厨房 炒菜 做饭 菜刀 锅 食堂 餐厅 饭店 食物','餐饮 烹饪'],
+ ['飞机 直升机 老鹰 麻雀 燕子 翅膀 飞行 鸟 天空','飞行 空中'],
+ ['轮船 游艇 帆船 皮划艇 海洋 港口 码头 海浪','航海 海水'],
+ ['太阳 阳光 白天 日出 晴天 夏天 炎热','光照 温热'],
+ ['月亮 星星 夜晚 深夜 星空 晚上 黑暗','夜空 夜间'],
+ ['雪 冰川 冬天 冰棍 雪糕 冰淇淋 冰箱 滑雪 冰雹','低温 冰冻'],
+ ['水 雨 下雨 河流 湖泊 海洋 瀑布 小溪 矿泉水 游泳','水体 液体'],
+ ['运动 运动员 跑步 跑鞋 运动鞋 健身 健身房 足球 篮球 排球','体育 健康'],
+ ['钢琴 吉他 电子琴 小提琴 鼓 歌曲 唱歌 歌手 音乐 演奏 旋律','音乐 声音'],
+ ['书 小说 杂志 作家 诗人 阅读 写作 字典 故事','文字 阅读'],
+ ['电脑 手机 平板 键盘 鼠标 软件 编程 程序员 网站 网络','计算 数码'],
+ ['手机 电话 微信 短信 邮件 聊天 通信','通信 联系'],
+ ['钱 银行 银行卡 工资 存款 储蓄 现金 支付 钱包','金融 交易'],
+ ['花 蜜蜂 蝴蝶 花粉 蜂蜜 玫瑰 百合 向日葵','花卉 传粉'],
+ ['森林 树 松树 竹子 熊猫 猴子 松鼠 树叶','林地 植物'],
+ ['开心 快乐 幸福 满足 兴奋 高兴 笑','积极 愉悦'],
+ ['难过 悲伤 忧愁 失望 绝望 哭 忧郁','消极 低落'],
+ ['愤怒 生气 恨 厌恶 讨厌','消极 对抗'],
+ ['害怕 恐惧 紧张 焦虑 担心 危险','不安 警觉'],
+ ['家 房子 爸爸 妈妈 父母 家人 亲情','家庭 亲密']
+];
+for(const [list,tags]of relations)for(const word of list.split(' ')){const item=words.get(aliases[word]||word);if(item)for(const tag of tags.split(' '))item.features.add(tag);}
+const frequencies={};for(const item of words.values())for(const tag of item.features)frequencies[tag]=(frequencies[tag]||0)+1;
+const relationSets=relations.map(([list])=>new Set(list.split(' ').map(w=>aliases[w]||w)));
+const opposites=[['开心 快乐 幸福 兴奋 满足','难过 悲伤 绝望 忧郁 失望'],['冷 寒冷 冬天','热 炎热 夏天'],['喜欢 爱','讨厌 恨'],['白色 明亮 白天','黑色 黑暗 夜晚']];
+const candidateWords=[...words.keys()].sort((a,b)=>b.length-a.length);
+function resolve(raw){
+ let normalized=raw.normalize('NFKC').replace(/[\s，。！？、,.!?“”"'「」]/g,'').trim();
+ for(let i=0;i<3;i++)normalized=normalized.replace(/^(我觉得是|我猜是|我猜|应该是|答案是|一个|一只|一种|一条|一辆|一朵|一棵)/,'');
+ normalized=normalized.replace(/(吧|吗|呢|呀|啊|们)$/,'');
+ const exact=aliases[normalized]||normalized;if(words.has(exact))return {word:exact,exact:true,confidence:1};
+ const stripped=normalized.replace(/^(一台|一杯|一块|一碗|一颗|一头|一匹|一双|一件|红色的|绿色的|蓝色的|好吃的|可爱的|漂亮的|大大的|小小的)/,'').replace(/的$/,'');
+ const clean=aliases[stripped]||stripped;if(words.has(clean))return {word:clean,exact:true,confidence:1};
+ // Recognizable compounds retain their own identity and cannot falsely win a round.
+ const parts=candidateWords.filter(w=>w.length>=2&&stripped.includes(w));
+ const selected=[];let remaining=stripped;for(const part of parts){if(remaining.includes(part)){selected.push(words.get(part));remaining=remaining.replaceAll(part,'');}}
+ const covered=stripped.length-remaining.length;
+ if(selected.length&&covered/Math.max(1,stripped.length)>=.5){const features=new Set(selected.flatMap(p=>[...p.features]));return {word:normalized,exact:false,confidence:.7,features,category:selected[0].category,g:-1};}
+ return null;
+}
+function similarity(a,b){
+ if(a===b)return 100;
+ const x=words.get(a)||resolve(a),y=words.get(b);if(!x||!y)return null;
+ let both=0,xx=0,yy=0;for(const tag of x.features){const weight=Math.log(1+words.size/(frequencies[tag]||1));xx+=weight;if(y.features.has(tag))both+=weight;}for(const tag of y.features)yy+=Math.log(1+words.size/(frequencies[tag]||1));
+ const cosine=xx&&yy?both/Math.sqrt(xx*yy):0;
+ // Same-class neighbours are warm, but only identical answers reach 100%.
+ const category=x.category===y.category?1:0;
+ let score=2+cosine*76+category*10;
+ const directlyRelated=relationSets.some(set=>set.has(a)&&set.has(b));
+ if(directlyRelated)score=Math.max(score,50+cosine*35);
+ if(opposites.some(([left,right])=>(left.split(' ').includes(a)&&right.split(' ').includes(b))||(left.split(' ').includes(b)&&right.split(' ').includes(a))))score=Math.min(score,34);
+ return Math.min(x.exact===false?79:96,Math.round(score*10)/10);
+}
+const KEY='word-heat-v1';const $=id=>document.getElementById(id);let state,sort='score',expanded=false;
+function fresh(previous){const pool=[...words.keys()].filter(w=>w!==previous&&(!aliases[w]||aliases[w]===w));return {target:pool[Math.floor(Math.random()*pool.length)],guesses:[],hints:0,round:(state?.round||0)+1};}
+try{state=JSON.parse(localStorage.getItem(KEY));if(!state||!words.has(state.target)||!Array.isArray(state.guesses))throw Error();}catch{state=fresh();}
+if(aliases[state.target]&&words.has(aliases[state.target]))state.target=aliases[state.target];
+state.guesses=state.guesses.filter(g=>similarity(g.word,state.target)!==null).map((g,index)=>({...g,score:similarity(g.word,state.target),order:index+1}));
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}}
+function heat(s){return s>=80?'#df7658':s>=55?'#bf9634':s>=30?'#55967c':'#609cb9';}
+function temp(s){return s===100?'猜中了！这段旅程有了答案。':s>=80?'滚烫！已经非常接近，再想想相邻的词。':s>=55?'温暖起来了，试试更具体或相近的事物。':s>=30?'有一点关联，可以沿着这个方向探索。':'有些冰冷，也许可以换个方向。';}
+function render(){
+ const best=[...state.guesses].sort((a,b)=>b.score-a.score)[0],won=state.guesses.some(g=>g.score===100);
+ $('mobileRound').textContent=`第 ${String(state.round).padStart(2,'0')} 轮 · ${won?'已找到答案':'隐藏词'}`;
+ $('maskedWord').textContent=won?state.target:Array(Math.min(6,state.target.length)).fill('？').join(' ');
+ $('mobileBest').textContent=best?`最近猜测：${best.word} · ${best.score}%`:'每个猜测，都是一条线索';
+ $('mobileCount').textContent=`已猜 ${state.guesses.length} 次`;
+ $('roundLabel').textContent=`第 ${String(state.round).padStart(2,'0')} 轮 · ${won?'探索完成':'词义探索'}`;
+ $('count').textContent=state.guesses.length;$('attempts').textContent=state.guesses.length;
+ $('bestStat').textContent=best?best.score+'%':'—';$('bestWord').textContent=best?best.word:'还没有脚印';$('temperature').textContent=best?temp(best.score):'第一个词，就是探索的起点。';$('gaugeText').textContent=best?best.score+'%':'—';$('arc').style.strokeDashoffset=270.18*(1-(best?.score||0)/100);$('arc').style.stroke=heat(best?.score||0);$('pin').style.width=(best?.score||0)+'%';
+ const list=[...state.guesses].sort(sort==='score'?(a,b)=>b.score-a.score:(a,b)=>b.order-a.order);
+ $('history').replaceChildren();
+ if(!list.length){const empty=document.createElement('div');empty.className='empty';empty.innerHTML='<span class="sprout" aria-hidden="true">⌁</span>还没有猜测，写下你的第一个词吧。';$('history').append(empty);}
+ const mobileTop=new Set([...state.guesses].sort((a,b)=>b.score-a.score).slice(0,5).map(g=>g.order));
+ if(state.guesses.length)mobileTop.add(state.guesses[state.guesses.length-1].order);
+ for(const guess of list){const row=document.createElement('div');row.className='guess';row.classList.toggle('mobile-omitted',!mobileTop.has(guess.order));row.style.setProperty('--heat',heat(guess.score));row.style.setProperty('--pct',guess.score+'%');const num=document.createElement('span');num.className='num';num.textContent=String(guess.order).padStart(2,'0');const word=document.createElement('span');word.className='word';word.textContent=guess.word;const score=document.createElement('div');score.className='score';score.textContent=guess.score.toFixed(1)+'%';const bar=document.createElement('div');bar.className='bar';bar.innerHTML='<i></i>';score.append(bar);row.append(num,word,score);$('history').append(row);}
+ $('history').classList.toggle('expanded',expanded);
+ $('expandHistory').textContent=state.guesses.length<=6?'每一次靠近，都值得被记住':expanded?'收起记录':'最近一次与最接近的 5 次 · 查看全部';
+ $('expandHistory').disabled=state.guesses.length<=6;
+ $('win').classList.toggle('visible',won);$('winText').textContent=won?`答案是「${state.target}」，你用了 ${state.guesses.length} 次有效猜测。`:'';$('winText').hidden=!won;$('answer').disabled=won;document.querySelector('.submit').disabled=won;$('hint').disabled=won||state.hints>=3;
+ const t=words.get(state.target);const hints=[`大方向：${groups[t.g][1].split(' ')[0]}。`,`再具体一点：属于「${t.category}」这一类。`,`文字线索：${t.word.length} 个字，第一个字是「${t.word[0]}」。`];$('hints').replaceChildren();$('mobileHints').replaceChildren();hints.slice(0,state.hints).forEach(h=>{for(const id of ['hints','mobileHints']){const p=document.createElement('p');p.textContent=h;$(id).append(p);}});
+ document.querySelectorAll('[data-hint-step]').forEach(button=>{const step=Number(button.dataset.hintStep);button.disabled=won||step<=state.hints;button.title=step<=state.hints?'这条提示已展开':`展开第 ${step} 条提示`;});
+ $('mobileHintCount').textContent=`免费提示：${3-state.hints} / 3　·　第 ${state.round} 轮`;
+ save();
+}
+$('form').addEventListener('submit',e=>{e.preventDefault();const raw=$('answer').value.trim();const resolved=resolve(raw);if(!resolved){$('message').textContent='暂时无法可靠判断这个词的含义。试试更直接的表达，例如把句子改成一个词；本次不计次数。';return;}const word=resolved.word;const old=state.guesses.find(g=>g.word===word);if(old){$('message').textContent=`你已经猜过「${word}」：接近度 ${old.score}%。`;$('answer').select();return;}const score=similarity(word,state.target);state.guesses.push({word,score,order:state.guesses.length+1});$('message').textContent=`「${word}」接近度 ${score}%。${resolved.exact?'': '按组合词含义估计。'}${temp(score)}`;$('answer').value='';render();});
+function start(){state=fresh(state.target);expanded=false;$('message').textContent='新一轮已经开始。你想到的第一个词是什么？';$('answer').value='';render();$('answer').focus();}
+function modal(title,text,confirm){$('dialogTitle').textContent=title;$('dialogText').textContent=text;$('dialogActions').replaceChildren();const b=document.createElement('button');b.textContent=confirm?'确认换题':'知道了';b.onclick=()=>{$('dialog').close();if(confirm)start();};$('dialogActions').append(b);if(confirm){const c=document.createElement('button');c.textContent='继续这一题';c.style.marginLeft='10px';c.onclick=()=>$('dialog').close();$('dialogActions').append(c);}$('dialog').showModal();}
+$('new').onclick=()=>modal('换一道新题？','当前这一轮的记录会被替换。',true);$('next').onclick=start;$('help').onclick=()=>modal('用词义寻找答案',`内置 ${words.size} 个中文词及常用别称，覆盖食物、生活、科技、情绪等领域。接近度结合分类、用途、环境和跨类别关联；相同类别不会再一律得到超高分。常见句式会自动提取词语，组合词会明确标记为估计。只有命中答案或同义别称才会得到 100%。这是离线规则评分，不是 AI 语义模型。进度会自动保存在当前浏览器。`,false);
+$('hint').onclick=()=>{state.hints=Math.min(3,state.hints+1);render();};$('sortScore').onclick=()=>setSort('score');$('sortTime').onclick=()=>setSort('time');
+function setSort(value){sort=value;for(const [id,v] of [['sortScore','score'],['sortTime','time']]){$(id).classList.toggle('active',value===v);$(id).setAttribute('aria-pressed',String(value===v));}render();}
+$('mobileReset').onclick=()=>$('new').click();
+$('expandHistory').onclick=()=>{expanded=!expanded;render();};
+document.querySelectorAll('[data-hint-step]').forEach(button=>{button.onclick=()=>{state.hints=Math.max(state.hints,Number(button.dataset.hintStep));render();};});
+$('new').innerHTML='<i data-lucide="rotate-ccw" aria-hidden="true"></i>';
+$('help').innerHTML='<i data-lucide="circle-help" aria-hidden="true"></i>';
+$('answer').placeholder='输入你的猜测…';
+document.querySelector('.submit').textContent='猜一下';
+window.lucide?.createIcons();
+// Keep the input dock above the software keyboard on mobile Safari.
+function fitKeyboard(){const v=window.visualViewport;const offset=v?Math.max(0,window.innerHeight-v.height-v.offsetTop):0;document.documentElement.style.setProperty('--keyboard-offset',offset+'px');document.documentElement.style.setProperty('--visible-height',(v?v.height:window.innerHeight)+'px');}
+window.visualViewport?.addEventListener('resize',fitKeyboard);
+window.visualViewport?.addEventListener('scroll',fitKeyboard);
+fitKeyboard();
+render();
+</script></body></html>
