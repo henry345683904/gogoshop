@@ -1,6 +1,6 @@
 {
-  "name": "词海寻踪 · 猜词",
-  "short_name": "猜词",
+  "name": "先先猜词",
+  "short_name": "先先猜词",
   "id": "/word/",
   "start_url": "/word/",
   "scope": "/word/",
@@ -8,7 +8,7 @@
   "background_color": "#eaf3fa",
   "theme_color": "#eaf3fa",
   "icons": [
-    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "./icon-192.png?v=2", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }
