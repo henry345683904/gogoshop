@@ -151,6 +151,15 @@ const words=new Map();groups.forEach(([category,base,list,extra],g)=>list.split(
  if(words.has(word)){for(const f of features)words.get(word).features.add(f);return;}
  words.set(word,{word,category,g,features});
 }));
+// Category guesses are valid inputs, but are not used as new puzzle answers.
+const categoryWords=new Set(['人物','物品','水果','动物','植物','食物','蔬菜','交通工具','电子产品','家用电器','情绪','职业','运动','自然','地点','建筑','饮料','生活用品','学习用品','服装','家具','乐器','天气','天体','颜色','时间','人','东西','吃的','能吃','交通','科技','昆虫','花卉','树木']);
+for(const category of categoryWords){
+ if(words.has(category))continue;
+ const matching=groups.filter(([name,base])=>name.includes(category)||base.split(' ').includes(category));
+ const root=category==='人物'||category==='人'?'人物':category==='物品'||category==='东西'?'物品':category==='吃的'||category==='能吃'?'食物':category==='交通工具'?'交通':category==='家用电器'?'电子':category;
+ const features=new Set([root,...matching.flatMap(([,base])=>base.split(' '))]);
+ words.set(category,{word:category,category,g:0,features,broad:true});
+}
 const aliases={小狗:'狗',小猫:'猫',绵羊:'羊',绵羊们:'羊',番薯:'红薯',西红柿:'番茄',土豆泥:'土豆',单车:'自行车',脚踏车:'自行车',的士:'出租车',巴士:'公交车',计算机:'电脑',移动电话:'手机',电视机:'电视',开心的:'开心',高兴:'开心',愉快:'开心',伤心:'难过',大海:'海洋',月球:'月亮',太阳花:'向日葵',荷花:'莲花',熊猫宝宝:'熊猫'};
 Object.assign(aliases,{
  小白兔:'兔子',白兔:'兔子',兔:'兔子',狗狗:'狗',猫咪:'猫',喵咪:'猫',狗子:'狗',汪星人:'狗',喵星人:'猫',大熊猫:'熊猫',国宝熊猫:'熊猫',小熊猫:'浣熊',
@@ -228,10 +237,10 @@ function similarity(a,b){
  return Math.min(x.exact===false?79:96,Math.round(score*10)/10);
 }
 const KEY='word-heat-v1';const $=id=>document.getElementById(id);let state,sort='score',expanded=false;
-function fresh(previous){const pool=[...words.keys()].filter(w=>w!==previous&&(!aliases[w]||aliases[w]===w));return {target:pool[Math.floor(Math.random()*pool.length)],guesses:[],hints:0,round:(state?.round||0)+1};}
+function fresh(previous){const pool=[...words.keys()].filter(w=>w!==previous&&!categoryWords.has(w)&&(!aliases[w]||aliases[w]===w));return {target:pool[Math.floor(Math.random()*pool.length)],guesses:[],hints:0,round:(state?.round||0)+1};}
 try{state=JSON.parse(localStorage.getItem(KEY));if(!state||!words.has(state.target)||!Array.isArray(state.guesses))throw Error();}catch{state=fresh();}
 if(aliases[state.target]&&words.has(aliases[state.target]))state.target=aliases[state.target];
-state.guesses=state.guesses.filter(g=>similarity(g.word,state.target)!==null).map((g,index)=>({...g,score:similarity(g.word,state.target),order:index+1}));
+state.guesses=state.guesses.filter(g=>g.source==='ai'||similarity(g.word,state.target)!==null).map((g,index)=>({...g,score:g.source==='ai'?Math.max(0,Math.min(100,Number(g.score)||0)):similarity(g.word,state.target),order:index+1}));
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}}
 function heat(s){return s>=80?'#df7658':s>=55?'#bf9634':s>=30?'#55967c':'#609cb9';}
 function temp(s){return s===100?'猜中了！这段旅程有了答案。':s>=80?'滚烫！已经非常接近，再想想相邻的词。':s>=55?'温暖起来了，试试更具体或相近的事物。':s>=30?'有一点关联，可以沿着这个方向探索。':'有些冰冷，也许可以换个方向。';}
@@ -259,7 +268,30 @@ function render(){
  $('mobileHintCount').textContent=`免费提示：${3-state.hints} / 3　·　第 ${state.round} 轮`;
  save();
 }
-$('form').addEventListener('submit',e=>{e.preventDefault();const raw=$('answer').value.trim();const resolved=resolve(raw);if(!resolved){$('message').textContent='暂时无法可靠判断这个词的含义。试试更直接的表达，例如把句子改成一个词；本次不计次数。';return;}const word=resolved.word;const old=state.guesses.find(g=>g.word===word);if(old){$('message').textContent=`你已经猜过「${word}」：接近度 ${old.score}%。`;$('answer').select();return;}const score=similarity(word,state.target);state.guesses.push({word,score,order:state.guesses.length+1});$('message').textContent=`「${word}」接近度 ${score}%。${resolved.exact?'': '按组合词含义估计。'}${temp(score)}`;$('answer').value='';render();});
+$('form').addEventListener('submit',async e=>{
+ e.preventDefault();if(window.wordAIBusy)return;
+ const raw=$('answer').value.trim();if(!raw)return;
+ const resolved=resolve(raw),word=resolved?.word||raw;
+ const old=state.guesses.find(g=>g.word===word);
+ if(old){$('message').textContent=`你已经猜过「${word}」：接近度 ${old.score}%。`;$('answer').select();return;}
+ const roundState=state;
+ try{
+  let score,source='local';
+  if(window.wordAI?.enabled()){
+   window.wordAIBusy=true;document.querySelector('.submit').disabled=true;document.querySelector('.submit').textContent='思考中…';
+   $('message').textContent='AI 正在判断词义接近度…';
+   score=await window.wordAI.score(state.target,raw);source='ai';
+  }else{
+   if(!resolved){$('message').textContent='这个表达暂时无法离线识别。点击顶部齿轮配置 AI，即可判断更多词语和分类。';return;}
+   score=similarity(word,state.target);
+  }
+  if(state!==roundState)return;
+  state.guesses.push({word,score,source,order:state.guesses.length+1});
+  $('message').textContent=`「${word}」接近度 ${score}%。${source==='ai'?'AI 词义判断。':resolved?.exact?'':'按组合词含义估计。'}${temp(score)}`;
+  $('answer').value='';render();
+ }catch(error){$('message').textContent=error.message+' 本次未计次数，可以重试。';}
+ finally{window.wordAIBusy=false;document.querySelector('.submit').textContent='猜一下';document.querySelector('.submit').disabled=state.guesses.some(g=>g.score===100);}
+});
 function start(){state=fresh(state.target);expanded=false;$('message').textContent='新一轮已经开始。你想到的第一个词是什么？';$('answer').value='';render();$('answer').focus();}
 function modal(title,text,confirm){$('dialogTitle').textContent=title;$('dialogText').textContent=text;$('dialogActions').replaceChildren();const b=document.createElement('button');b.textContent=confirm?'确认换题':'知道了';b.onclick=()=>{$('dialog').close();if(confirm)start();};$('dialogActions').append(b);if(confirm){const c=document.createElement('button');c.textContent='继续这一题';c.style.marginLeft='10px';c.onclick=()=>$('dialog').close();$('dialogActions').append(c);}$('dialog').showModal();}
 $('new').onclick=()=>modal('换一道新题？','当前这一轮的记录会被替换。',true);$('next').onclick=start;$('help').onclick=()=>modal('用词义寻找答案',`内置 ${words.size} 个中文词及常用别称，覆盖食物、生活、科技、情绪等领域。接近度结合分类、用途、环境和跨类别关联；相同类别不会再一律得到超高分。常见句式会自动提取词语，组合词会明确标记为估计。只有命中答案或同义别称才会得到 100%。这是离线规则评分，不是 AI 语义模型。进度会自动保存在当前浏览器。`,false);
@@ -279,4 +311,4 @@ window.visualViewport?.addEventListener('resize',fitKeyboard);
 window.visualViewport?.addEventListener('scroll',fitKeyboard);
 fitKeyboard();
 render();
-</script></body></html>
+</script><script src="./ai.js?v=2"></script></body></html>
