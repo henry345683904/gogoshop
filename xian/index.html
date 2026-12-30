@@ -1003,7 +1003,7 @@ function render() {
   const records = monthly(), t = totals(records, rates());
   $('monthTitle').textContent = month().replace('-', '年') + '月';
   $('monthCount').textContent = `${person()} · ${t.count} 单`;
-  $('incoming').textContent = money(t.incoming); $('outgoing').textContent = money(t.outgoing);
+  $('incoming').textContent = money(t.outgoing); $('outgoing').textContent = money(t.incoming);
   $('total').textContent = money(t.total); $('commission').textContent = commissionLabel(t);
   const r = rates();
   $('rateNote').textContent = `本月${r.rate==='0.05'?'已达':'未达'}500万 · ${r.rate==='0.05'?'万分之五':'万分之四'}（${r.rate}%）`;
