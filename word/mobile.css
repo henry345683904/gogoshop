@@ -6,9 +6,16 @@
   --glass-shadow: 0 12px 32px rgba(80,125,155,.055), inset 0 1px 1px rgba(255,255,255,.95), inset 0 -1px 1px rgba(255,255,255,.48);
 }
 html { min-height: 100%; }
+/* One visible-viewport frame prevents Safari from scrolling content behind the keyboard. */
 body {
-  min-height: 100dvh;
-  height: 100dvh;
+  position: fixed;
+  top: var(--viewport-top, 0px);
+  left: 0;
+  width: 100%;
+}
+body {
+  min-height: 0;
+  height: var(--visible-height, 100dvh);
   overflow: hidden;
   padding-bottom: 0;
   background:
@@ -56,7 +63,8 @@ header {
 .icon svg { width: 17px; height: 17px; stroke-width: 1.8; }
 .layout {
   max-width: 540px;
-  max-height: calc(var(--visible-height, 100dvh) - var(--header-height) - 88px - env(safe-area-inset-bottom, 0px));
+  height: calc(var(--visible-height, 100dvh) - var(--header-height) - 98px - env(safe-area-inset-bottom, 0px));
+  max-height: none;
   margin: 8px auto 0;
   gap: 0;
   padding: 0 19px 24px;
@@ -178,10 +186,10 @@ main > .eyebrow, main > h1, main > .intro, main > .climate, aside { display: non
 #mobileHints p { margin: 12px 2px 0; padding: 10px 12px; border: 1px solid #ffffff96; border-radius: 10px; background: #ffffff4f; font-size: 12px; line-height: 1.7; color: #557f90; }
 .mobile-bottom-note { display: block; order: 4; text-align: center; margin-top: -1px; font-size: 11px; color: #91a4b0; }
 #form {
-  position: fixed;
+  position: absolute;
   z-index: 20;
   left: 50%;
-  bottom: calc(17px + env(safe-area-inset-bottom, 0px) + var(--keyboard-offset, 0px));
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   display: flex;
   width: calc(100% - 36px);
@@ -203,6 +211,14 @@ main > .eyebrow, main > h1, main > .intro, main > .climate, aside { display: non
 .submit:disabled { opacity: .5; }
 .message { order: 1; min-height: 0; margin: -4px 8px -4px; font-size: 11px; color: #588193; }
 .message:empty { display: none; }
+body.keyboard-open { --header-height: 44px; }
+body.keyboard-open header { padding-top: 3px; padding-bottom: 3px; }
+body.keyboard-open .mobile-title { top: 0; }
+body.keyboard-open .mobile-answer { min-height: 74px; padding: 8px 12px; border-radius: 22px; }
+body.keyboard-open #maskedWord { font-size: 23px; padding: 2px 0; }
+body.keyboard-open .layout main { gap: 10px; }
+body.keyboard-open #historyPanel { padding-top: 12px; }
+body.keyboard-open .guess { min-height: 45px; padding-top: 6px; padding-bottom: 13px; }
 .win { order: 1; margin: 0; border: 1px solid #ffffffb8; border-radius: 22px; background: #eef9f4b0; padding: 17px; }
 .win h2 { font-size: 17px; color: #35785f; }
 .win p { font-size: 12px; }
