@@ -111,6 +111,23 @@ main .toolbar{margin-top:0}
 .brand{display:inline-flex;align-items:center;gap:10px}.studio-icon{width:34px;height:34px;border-radius:10px;object-fit:cover;box-shadow:0 2px 12px #b9c4ff38;border:1px solid #ffffff4d}
 @media(max-width:650px){.brand{gap:7px}.studio-icon{width:27px;height:27px;border-radius:8px}}
 @media(prefers-reduced-motion:reduce){.ambient-light,.bubble{animation:none;will-change:auto}}
+.lyrics-dialog{inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));overflow:hidden;background:radial-gradient(ellipse at 18% 18%,#ad58912b,transparent 60%),linear-gradient(145deg,#172d47f5,#352745f5 60%,#4b2b50f5);isolation:isolate}
+.lyrics-dialog[open]{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.lyrics-dialog-head,.lyrics-song,.lyrics-dialog .lyrics-lines,.lyrics-mini{position:relative;z-index:1;width:min(720px,100%);margin-left:auto;margin-right:auto}
+.lyrics-song{text-align:center;margin-top:8px;margin-bottom:0;font-size:clamp(23px,4vw,38px)}
+.lyrics-dialog .lyrics-lines{flex:1;height:0;min-height:0;max-height:none;padding:16vh 8px;scroll-padding-block:16vh}
+.lyrics-dialog .lyric-line{font-size:clamp(18px,2.8vw,26px);line-height:1.9;padding:14px 8px;color:#d7cbe5}
+.lyrics-dialog .lyric-line.current{font-size:clamp(21px,3vw,30px);background-image:linear-gradient(100deg,#b5f4ff,#f6d9ff,#ffc0dd);text-shadow:0 0 30px #ffc2e54d}
+.lyrics-mini{flex-shrink:0;width:min(380px,100%);margin-top:0;background:linear-gradient(120deg,#e0c9ff20,#ffd3e21a);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.romance-bubbles{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.romance-bubbles:before{content:"";position:absolute;inset:-20%;background:radial-gradient(ellipse at 25% 35%,#ef9bdc25,transparent 45%),radial-gradient(ellipse at 78% 65%,#8edcfb20,transparent 45%);animation:romance-glow 18s ease-in-out infinite alternate}
+.romance-bubble{position:absolute;left:var(--x);bottom:-180px;width:var(--diameter);aspect-ratio:1;border-radius:50%;border:1px solid #ffe4ff65;background:radial-gradient(ellipse at 30% 22%,#fff7 0,transparent 17%),radial-gradient(circle at 70% 80%,#ffa9d62b,transparent 60%),linear-gradient(140deg,#c0ecff16,#fbc5ef08);box-shadow:inset 2px 3px 8px #fff2,inset -3px -4px 12px #f9b7df22,0 0 20px #fbc8ed0d;opacity:0}
+.lyrics-dialog[open] .romance-bubble{animation:romance-rise var(--duration) linear infinite;animation-delay:var(--start)}
+@keyframes romance-rise{0%{transform:translate3d(0,0,0) scale(.85);opacity:0}12%{opacity:.65}50%{transform:translate3d(var(--drift),-60dvh,0) scale(1);opacity:.5}90%{opacity:.6}100%{transform:translate3d(0,calc(-100dvh - 220px),0) scale(1.08);opacity:0}}
+@keyframes romance-glow{from{transform:translate3d(-3%,0,0);opacity:.6}to{transform:translate3d(3%,4%,0);opacity:1}}
+@media(max-width:650px){.lyrics-dialog{padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));border-radius:0}.lyrics-dialog[open]{gap:8px}.lyrics-dialog .lyrics-lines{height:0;padding-block:14vh}.romance-bubble:nth-child(n+19){display:none}.lyrics-mini{padding:12px 16px}}
+@media(max-height:500px){.lyrics-dialog{padding:10px 20px}.lyrics-dialog[open]{gap:4px}.lyrics-song{font-size:19px;margin:0 auto}.lyrics-dialog .lyrics-lines{height:0;padding-block:7vh}.lyrics-dialog .lyric-line{font-size:17px;padding:8px}.lyrics-dialog .lyric-line.current{font-size:20px}.lyrics-mini{padding:5px 14px}.lyrics-close{width:34px;height:34px}}
+@media(prefers-reduced-motion:reduce){.romance-bubbles:before,.lyrics-dialog[open] .romance-bubble{animation:none}.romance-bubble{bottom:var(--x);opacity:.35}}
 </style>
 </head>
 <body>
@@ -143,6 +160,7 @@ main .toolbar{margin-top:0}
 <section id="tracks" aria-label="音乐列表"></section>
 </main>
 <dialog id="lyricsDialog" class="lyrics-dialog" aria-labelledby="lyricsSong">
+<div id="romanceBubbles" class="romance-bubbles" aria-hidden="true"></div>
 <div class="lyrics-dialog-head"><h2 id="lyricsTitle">歌词</h2><button id="closeLyrics" class="lyrics-close" aria-label="关闭歌词">×</button></div>
 <div id="lyricsSong" class="lyrics-song">选择一首音乐</div>
 <div id="lyricsLines" class="lyrics-lines"><p class="lyrics-hint">选择歌曲后显示歌词</p></div>
@@ -166,6 +184,19 @@ main .toolbar{margin-top:0}
 const $ = id => document.getElementById(id);
 const audio = $("audio");
 const lyricsDialog = $("lyricsDialog");
+// Create once so reopening lyrics does not accumulate animated elements.
+const romanticBubbles = document.createDocumentFragment();
+for (let index=0;index<24;index++) {
+  const bubble = document.createElement("i");
+  bubble.className = "romance-bubble";
+  bubble.style.setProperty("--x",`${(index*37)%101}%`);
+  bubble.style.setProperty("--diameter",`${30+(index*29)%115}px`);
+  bubble.style.setProperty("--duration",`${19+(index*7)%19}s`);
+  bubble.style.setProperty("--start",`-${(index*11)%37}s`);
+  bubble.style.setProperty("--drift",`${index%2 ? -35 : 40}px`);
+  romanticBubbles.append(bubble);
+}
+$("romanceBubbles").append(romanticBubbles);
 $("openLyrics").onclick = () => {
   lyricsDialog.showModal();
   activeCue = -1;
