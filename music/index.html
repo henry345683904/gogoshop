@@ -3,13 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#141918">
+<meta name="theme-color" content="#10172e">
 <title>我的音乐 · GO GO SHOP</title>
 <style>
 :root{font-family:Inter,"Microsoft YaHei",sans-serif;color:#eeeede;background:#141918;color-scheme:dark}*{box-sizing:border-box}body{margin:0}button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #d5ef88;outline-offset:4px}header{max-width:1060px;margin:auto;padding:28px 24px;display:flex;justify-content:space-between;align-items:center}a{color:inherit;text-decoration:none}.brand{font-weight:750;letter-spacing:2px;font-size:13px}.home{color:#a7afa6;font-size:13px}main{max-width:1060px;margin:35px auto 180px;padding:0 24px}.intro{display:flex;justify-content:space-between;gap:24px;align-items:end}h1{font-size:clamp(38px,7vw,68px);letter-spacing:-3px;margin:0 0 16px}.sub{color:#a7afa6;line-height:1.8;font-size:14px}.primary{background:#d5ef88;color:#20291b;border:0;border-radius:30px;padding:15px 25px;white-space:nowrap;font-weight:650}.drop{margin-top:30px;border:1px dashed #495345;border-radius:18px;padding:24px;text-align:center;color:#b1bbad;transition:background .2s}.drop.over{background:#2b3825;border-color:#d5ef88}.toolbar{margin:35px 0 18px;display:flex;gap:14px;align-items:center;justify-content:space-between}input[type=search]{border:1px solid #3a443a;border-radius:30px;background:#1e2621;color:inherit;padding:12px 18px;min-width:0;width:250px}#count{color:#a7afa6;font-size:13px}.track{display:flex;align-items:center;gap:16px;border-top:1px solid #2b342d;padding:16px 2px}.track.active{color:#d5ef88}.playTrack{background:#28332b;color:inherit;border:0;border-radius:50%;width:40px;height:40px;flex-shrink:0}.meta{flex:1;min-width:0}.title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.detail{font-size:12px;color:#929f90;margin-top:6px}.remove{background:none;color:#939f90;border:0;padding:10px;font-size:13px}.empty{text-align:center;padding:65px 15px;color:#a7afa6;line-height:1.8}.player{position:fixed;bottom:0;left:0;right:0;background:#202921f5;border-top:1px solid #3a4738;backdrop-filter:blur(16px);padding:18px 24px max(20px,env(safe-area-inset-bottom))}.playerInner{max-width:1012px;margin:auto;display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:28px;align-items:center}.nowTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.controls{display:flex;align-items:center;justify-content:center;gap:16px}.icon{border:0;background:none;color:#c1cbbd;padding:9px;min-width:35px}.icon.on{color:#d5ef88}.mainPlay{border:0;background:#d5ef88;color:#20291b;border-radius:50%;height:46px;width:46px;font-size:21px}.timeline{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:11px;color:#a7afa6}input[type=range]{accent-color:#d5ef88;min-width:0}.timeline input{flex:1;width:100%}.volume{display:flex;align-items:center;justify-content:end;gap:10px;font-size:12px;color:#a7afa6}.volume input{width:90px}#status{min-height:23px;margin-top:12px;color:#d5ef88;font-size:13px;line-height:1.6}.notice{font-size:12px;color:#94a08e;margin-top:12px;line-height:1.8}#file{display:none}@media(max-width:650px){main{margin-top:20px;margin-bottom:215px}.intro{align-items:start;flex-direction:column}h1{letter-spacing:-1px}.drop{font-size:13px;padding:20px}.playerInner{grid-template-columns:1fr;gap:10px}.volume{display:none}.player{padding:14px 20px 20px}.nowTitle{font-size:14px}.now .detail{display:none}.toolbar input{width:190px}.controls{gap:20px}.track{gap:10px}.remove{padding:8px 0}}
+/* Translucent surfaces keep the moving colors and bubbles visible underneath. */
+:root{color:#f2f5ff;background:#10172e;color-scheme:dark}
+body{min-height:100vh;background:radial-gradient(ellipse at 10% 12%,#526db355,transparent 55%),radial-gradient(ellipse at 90% 55%,#af6fbe44,transparent 50%),linear-gradient(145deg,#102b3c,#192340 45%,#302347);isolation:isolate}
+.bubbles{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+.bubble{position:absolute;bottom:-260px;width:var(--size);height:var(--size);left:var(--left);border-radius:50%;border:1px solid #ffffff50;background:radial-gradient(circle at 30% 23%,#ffffff70,transparent 16%),radial-gradient(circle at 68% 80%,#b5b4ff38,transparent 58%),linear-gradient(145deg,#9eeeff18,#efc4ff0a);box-shadow:inset 3px 4px 12px #ffffff18,inset -4px -6px 16px #b3baff20,0 0 25px #c2d7ff0d;animation:float-bubble var(--speed) linear infinite;animation-delay:var(--delay)}
+@keyframes float-bubble{0%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(35px,-65vh,0) rotate(35deg)}100%{transform:translate3d(-20px,calc(-100vh - 320px),0) rotate(70deg)}}
+header{padding-top:30px}.home{color:#d5ddf3}.brand{letter-spacing:1.6px}
+main{padding:38px;max-width:1060px;border:1px solid #ffffff30;border-radius:32px;background:linear-gradient(135deg,#ffffff19,#ffffff07);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);box-shadow:inset 0 1px 0 #ffffff35,0 24px 80px #040b242e}
+h1{font-size:clamp(34px,6vw,58px);letter-spacing:-2px;text-shadow:0 3px 22px #ffffff18}
+.sub,.notice,#count,.detail,.empty{color:#cad3e9}.notice{max-width:710px}.sub{color:#d6def3}
+.primary,.mainPlay{color:#172643;background:linear-gradient(145deg,#e0f7ff,#c5c6ff);box-shadow:inset 0 1px 1px #fff,0 5px 25px #adc9ff24;border:1px solid #ffffff90}
+.primary{transition:transform .2s,box-shadow .2s}.primary:hover{transform:translateY(-2px);box-shadow:0 8px 30px #bbcaff42}
+.drop{border-color:#ffffff45;background:linear-gradient(130deg,#ffffff10,#ffffff04);color:#e0e8fa;border-radius:22px;box-shadow:inset 0 1px 0 #ffffff16}.drop.over{background:#d6e5ff26;border-color:#e4ecff}
+input[type=search]{border-color:#ffffff30;background:#ffffff0d;box-shadow:inset 0 1px 5px #0e173024;color:#fff}input::placeholder{color:#c6cfe1}
+.track{padding:15px 12px;border-top-color:#ffffff16;border-radius:14px;transition:background .2s}.track:hover{background:#ffffff09}.track.active{background:#dae6ff12;color:#d4f1ff}
+.playTrack{background:linear-gradient(145deg,#ffffff24,#ffffff0b);border:1px solid #ffffff30;box-shadow:inset 0 1px 0 #ffffff30}
+.remove,.icon{color:#d1dbf0}.remove:hover,.icon:hover{color:#fff}.icon.on{color:#b4edff}
+.player{left:24px;right:24px;bottom:20px;max-width:1110px;margin:auto;border:1px solid #ffffff40;border-radius:27px;background:linear-gradient(125deg,#b5d1ff29,#dfc1ff18);backdrop-filter:blur(32px) saturate(160%);-webkit-backdrop-filter:blur(32px) saturate(160%);box-shadow:inset 0 1px 0 #ffffff42,0 16px 70px #080f354d}
+.timeline,.volume{color:#d2dcf1}input[type=range]{accent-color:#c5dfff}#status{color:#c3edff}button:focus-visible,input:focus-visible,a:focus-visible{outline-color:#cdf1ff}
+@media(max-width:650px){header{padding:24px 20px}main{margin:12px 14px 235px;padding:24px 20px;border-radius:27px}.intro{gap:20px}h1{font-size:36px;line-height:1.35;letter-spacing:-1px}.primary{padding:13px 22px}.toolbar{gap:10px}.toolbar input{width:175px}.notice{font-size:11px}.player{left:10px;right:10px;bottom:10px;border-radius:24px}.bubble:nth-child(n+7){display:none}}
+@media(prefers-reduced-motion:reduce){.bubble{animation:none;bottom:var(--left);opacity:.45}.primary,.track{transition:none}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){main{background:#24324bed}.player{background:#34425bf5}}
 </style>
 </head>
 <body>
+<div class="bubbles" aria-hidden="true">
+<i class="bubble" style="--size:180px;--left:4%;--speed:32s;--delay:-8s"></i>
+<i class="bubble" style="--size:72px;--left:22%;--speed:25s;--delay:-17s"></i>
+<i class="bubble" style="--size:240px;--left:72%;--speed:42s;--delay:-24s"></i>
+<i class="bubble" style="--size:115px;--left:48%;--speed:33s;--delay:-5s"></i>
+<i class="bubble" style="--size:56px;--left:88%;--speed:23s;--delay:-14s"></i>
+<i class="bubble" style="--size:130px;--left:33%;--speed:38s;--delay:-29s"></i>
+<i class="bubble" style="--size:45px;--left:65%;--speed:28s;--delay:-12s"></i>
+<i class="bubble" style="--size:88px;--left:13%;--speed:31s;--delay:-22s"></i>
+</div>
 <header><a class="brand" href="/">GO GO SHOP / MUSIC</a><a class="home" href="/">返回商店 ↗</a></header>
 <main>
 <section class="intro"><div><h1>留一点时间，听音乐。</h1><div class="sub">你的音乐，你的节奏。</div></div><button id="upload" class="primary">＋ 添加音乐</button></section>
