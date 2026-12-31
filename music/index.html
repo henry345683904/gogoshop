@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#141918">
+<title>我的音乐 · GO GO SHOP</title>
+<style>
+:root{font-family:Inter,"Microsoft YaHei",sans-serif;color:#eeeede;background:#141918;color-scheme:dark}*{box-sizing:border-box}body{margin:0}button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #d5ef88;outline-offset:4px}header{max-width:1060px;margin:auto;padding:28px 24px;display:flex;justify-content:space-between;align-items:center}a{color:inherit;text-decoration:none}.brand{font-weight:750;letter-spacing:2px;font-size:13px}.home{color:#a7afa6;font-size:13px}main{max-width:1060px;margin:35px auto 180px;padding:0 24px}.intro{display:flex;justify-content:space-between;gap:24px;align-items:end}h1{font-size:clamp(38px,7vw,68px);letter-spacing:-3px;margin:0 0 16px}.sub{color:#a7afa6;line-height:1.8;font-size:14px}.primary{background:#d5ef88;color:#20291b;border:0;border-radius:30px;padding:15px 25px;white-space:nowrap;font-weight:650}.drop{margin-top:30px;border:1px dashed #495345;border-radius:18px;padding:24px;text-align:center;color:#b1bbad;transition:background .2s}.drop.over{background:#2b3825;border-color:#d5ef88}.toolbar{margin:35px 0 18px;display:flex;gap:14px;align-items:center;justify-content:space-between}input[type=search]{border:1px solid #3a443a;border-radius:30px;background:#1e2621;color:inherit;padding:12px 18px;min-width:0;width:250px}#count{color:#a7afa6;font-size:13px}.track{display:flex;align-items:center;gap:16px;border-top:1px solid #2b342d;padding:16px 2px}.track.active{color:#d5ef88}.playTrack{background:#28332b;color:inherit;border:0;border-radius:50%;width:40px;height:40px;flex-shrink:0}.meta{flex:1;min-width:0}.title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.detail{font-size:12px;color:#929f90;margin-top:6px}.remove{background:none;color:#939f90;border:0;padding:10px;font-size:13px}.empty{text-align:center;padding:65px 15px;color:#a7afa6;line-height:1.8}.player{position:fixed;bottom:0;left:0;right:0;background:#202921f5;border-top:1px solid #3a4738;backdrop-filter:blur(16px);padding:18px 24px max(20px,env(safe-area-inset-bottom))}.playerInner{max-width:1012px;margin:auto;display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:28px;align-items:center}.nowTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.controls{display:flex;align-items:center;justify-content:center;gap:16px}.icon{border:0;background:none;color:#c1cbbd;padding:9px;min-width:35px}.icon.on{color:#d5ef88}.mainPlay{border:0;background:#d5ef88;color:#20291b;border-radius:50%;height:46px;width:46px;font-size:21px}.timeline{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:11px;color:#a7afa6}input[type=range]{accent-color:#d5ef88;min-width:0}.timeline input{flex:1;width:100%}.volume{display:flex;align-items:center;justify-content:end;gap:10px;font-size:12px;color:#a7afa6}.volume input{width:90px}#status{min-height:23px;margin-top:12px;color:#d5ef88;font-size:13px;line-height:1.6}.notice{font-size:12px;color:#94a08e;margin-top:12px;line-height:1.8}#file{display:none}@media(max-width:650px){main{margin-top:20px;margin-bottom:215px}.intro{align-items:start;flex-direction:column}h1{letter-spacing:-1px}.drop{font-size:13px;padding:20px}.playerInner{grid-template-columns:1fr;gap:10px}.volume{display:none}.player{padding:14px 20px 20px}.nowTitle{font-size:14px}.now .detail{display:none}.toolbar input{width:190px}.controls{gap:20px}.track{gap:10px}.remove{padding:8px 0}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/">GO GO SHOP / MUSIC</a><a class="home" href="/">返回商店 ↗</a></header>
+<main>
+<section class="intro"><div><h1>留一点时间，听音乐。</h1><div class="sub">你的音乐，你的节奏。</div></div><button id="upload" class="primary">＋ 添加音乐</button></section>
+<input id="file" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac,.opus" multiple>
+<div class="drop" id="drop">把音乐文件拖到这里，或点击“添加音乐”</div>
+<div class="notice">音乐保存在此设备的当前浏览器中，不会上传到服务器。清除网站数据会移除曲库，请保留原始文件。格式支持取决于浏览器。</div>
+<div id="status" role="status" aria-live="polite"></div>
+<div class="toolbar"><span id="count">正在打开曲库…</span><input id="search" type="search" placeholder="搜索音乐" aria-label="搜索音乐"></div>
+<section id="tracks" aria-label="音乐列表"></section>
+</main>
+<footer class="player"><div class="playerInner">
+<div class="now"><div id="nowTitle" class="nowTitle">选择一首喜欢的音乐</div><div class="detail">我的音乐库</div></div>
+<div><div class="controls"><button id="shuffle" class="icon" aria-label="随机播放" aria-pressed="false">⤨</button><button id="prev" class="icon" aria-label="上一首">❮</button><button id="play" class="mainPlay" aria-label="播放">▶</button><button id="next" class="icon" aria-label="下一首">❯</button><button id="repeat" class="icon" aria-label="列表循环" title="列表循环" aria-pressed="false">↻</button></div><div class="timeline"><span id="elapsed">0:00</span><input id="seek" type="range" min="0" max="100" step=".1" value="0" aria-label="播放进度"><span id="duration">0:00</span></div></div>
+<div class="volume"><span>音量</span><input id="volume" type="range" min="0" max="1" step=".01" value=".8" aria-label="音量"></div>
+</div></footer>
+<audio id="audio" preload="metadata"></audio>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const audio = $("audio");
+let database, songs = [], current = null, objectUrl = "", shuffled = false, repeat = 0, busy = false;
+const time = value => Number.isFinite(value) ? `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2,"0")}` : "0:00";
+const message = text => { $("status").textContent = text; };
+function transaction(mode, action) {
+  return new Promise((resolve,reject) => {
+    const tx = database.transaction("songs",mode);
+    const request = action(tx.objectStore("songs"));
+    tx.oncomplete = () => resolve(request.result);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error("存储操作已取消"));
+  });
+}
+function render() {
+  $("count").textContent = `${songs.length} 首音乐`;
+  const query = $("search").value.trim().toLowerCase();
+  const visible = songs.filter(song => song.name.toLowerCase().includes(query));
+  $("tracks").replaceChildren();
+  if (!visible.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = songs.length ? "没有找到匹配的音乐" : "曲库还是空的，添加你的第一首音乐吧。";
+    $("tracks").append(empty);
+  }
+  for (const song of visible) {
+    const row = document.createElement("article");
+    row.className = "track" + (current === song.id ? " active" : "");
+    const button = document.createElement("button");
+    button.className = "playTrack";
+    button.textContent = current === song.id && !audio.paused ? "Ⅱ" : "▶";
+    button.setAttribute("aria-label",`播放或暂停 ${song.name}`);
+    button.onclick = () => current === song.id ? toggle() : select(song.id);
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const title = document.createElement("div");
+    title.className = "title";
+    title.textContent = song.name;
+    const detail = document.createElement("div");
+    detail.className = "detail";
+    detail.textContent = `${song.extension.toUpperCase()} · ${(song.size / 1048576).toFixed(1)} MB`;
+    meta.append(title,detail);
+    const remove = document.createElement("button");
+    remove.className = "remove";
+    remove.textContent = "移除";
+    remove.setAttribute("aria-label",`移除 ${song.name}`);
+    remove.onclick = () => removeSong(song);
+    row.append(button,meta,remove);
+    $("tracks").append(row);
+  }
+  $("play").textContent = audio.paused ? "▶" : "Ⅱ";
+  $("play").setAttribute("aria-label",audio.paused ? "播放" : "暂停");
+}
+async function select(id) {
+  try {
+    const song = await transaction("readonly",store => store.get(id));
+    if (!song) return;
+    audio.pause();
+    audio.removeAttribute("src");
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = URL.createObjectURL(song.blob);
+    current = id;
+    audio.src = objectUrl;
+    $("nowTitle").textContent = song.name;
+    if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({title:song.name,artist:"我的音乐"});
+    render();
+    await audio.play();
+  } catch (error) { message("无法播放这首音乐，请确认浏览器支持该格式。"); }
+}
+async function toggle() {
+  if (!current) { if (songs.length) await select(songs[0].id); return; }
+  if (!audio.paused) audio.pause();
+  else try { await audio.play(); } catch { message("播放失败，请重新选择音乐或换用支持的格式。"); }
+}
+function advance(direction, ended = false) {
+  if (!songs.length) return;
+  const index = songs.findIndex(song => song.id === current);
+  if (ended && repeat === 2) { audio.currentTime = 0; void toggle(); return; }
+  if (ended && !shuffled && repeat === 0 && index === songs.length - 1) return;
+  let next = (index + direction + songs.length) % songs.length;
+  if (shuffled && songs.length > 1) next = (index + 1 + Math.floor(Math.random() * (songs.length - 1))) % songs.length;
+  void select(songs[next].id);
+}
+async function removeSong(song) {
+  if (!confirm(`从此浏览器移除“${song.name}”？原始文件不会删除。`)) return;
+  try {
+    await transaction("readwrite",store => store.delete(song.id));
+    songs = songs.filter(item => item.id !== song.id);
+    if (current === song.id) {
+      audio.pause(); audio.removeAttribute("src"); audio.load();
+      URL.revokeObjectURL(objectUrl); objectUrl = ""; current = null;
+      $("nowTitle").textContent = "选择一首喜欢的音乐";
+      $("duration").textContent = "0:00";
+    }
+    render();
+  } catch { message("移除失败，请重试。"); }
+}
+async function upload(files) {
+  if (busy || !database) return;
+  busy = true; $("upload").disabled = true;
+  let added = 0, duplicates = 0, unsupported = 0;
+  try {
+    for (const file of files) {
+      const extension = file.name.split(".").pop().toLowerCase();
+      if (!file.type.startsWith("audio/") && !/^(mp3|m4a|aac|wav|ogg|flac|opus|aiff|aif|weba)$/.test(extension)) { unsupported++; continue; }
+      const id = `${file.name}:${file.size}:${file.lastModified}`;
+      if (songs.some(song => song.id === id)) { duplicates++; continue; }
+      message(`正在保存 ${file.name}…`);
+      const song = {id,name:file.name.replace(/\.[^.]+$/,""),size:file.size,extension,added:Date.now()};
+      await transaction("readwrite",store => store.put({...song,blob:file}));
+      songs.push(song); added++; render();
+    }
+    message(`已添加 ${added} 首${duplicates ? `，跳过 ${duplicates} 首重复文件` : ""}${unsupported ? `，忽略 ${unsupported} 个非音频文件` : ""}。`);
+  } catch { message(`已保存 ${added} 首。其余文件保存失败，可能是浏览器存储空间不足。`); }
+  finally { busy = false; $("upload").disabled = false; $("file").value = ""; render(); }
+}
+$("upload").onclick = () => $("file").click();
+$("file").onchange = event => void upload([...event.target.files]);
+$("search").oninput = render;
+for (const event of ["dragover","dragleave","drop"]) $("drop").addEventListener(event,e => {
+  e.preventDefault(); $("drop").classList.toggle("over",event === "dragover");
+  if (event === "drop") void upload([...e.dataTransfer.files]);
+});
+$("play").onclick = toggle;
+$("prev").onclick = () => advance(-1);
+$("next").onclick = () => advance(1);
+$("shuffle").onclick = () => { shuffled = !shuffled; $("shuffle").classList.toggle("on",shuffled); $("shuffle").setAttribute("aria-pressed",String(shuffled)); };
+$("repeat").onclick = () => {
+  repeat = (repeat + 1) % 3;
+  $("repeat").classList.toggle("on",repeat > 0);
+  $("repeat").textContent = repeat === 2 ? "↻₁" : "↻";
+  const label = ["循环关闭","列表循环","单曲循环"][repeat];
+  $("repeat").title = label; $("repeat").setAttribute("aria-label",label); $("repeat").setAttribute("aria-pressed",String(repeat > 0));
+};
+$("volume").oninput = () => { audio.volume = Number($("volume").value); };
+audio.volume = .8;
+$("seek").oninput = () => { if (Number.isFinite(audio.duration)) audio.currentTime = Number($("seek").value) / 100 * audio.duration; };
+audio.ontimeupdate = () => { $("elapsed").textContent = time(audio.currentTime); $("seek").value = audio.duration ? audio.currentTime / audio.duration * 100 : 0; };
+audio.onloadedmetadata = () => { $("duration").textContent = time(audio.duration); };
+audio.onplay = render; audio.onpause = render;
+audio.onended = () => advance(1,true);
+audio.onerror = () => { if (current) message("浏览器无法解码此音乐，请尝试 MP3、M4A 或 WAV 文件。"); };
+if ("mediaSession" in navigator) {
+  navigator.mediaSession.setActionHandler("play",() => void toggle());
+  navigator.mediaSession.setActionHandler("pause",() => audio.pause());
+  navigator.mediaSession.setActionHandler("previoustrack",() => advance(-1));
+  navigator.mediaSession.setActionHandler("nexttrack",() => advance(1));
+}
+const opening = indexedDB.open("gogoshop-music",1);
+opening.onupgradeneeded = () => opening.result.createObjectStore("songs",{keyPath:"id"});
+opening.onsuccess = async () => {
+  database = opening.result;
+  try {
+    // Load only metadata into memory. Audio blobs remain in browser storage.
+    songs = await new Promise((resolve,reject) => {
+      const result = [], tx = database.transaction("songs"), request = tx.objectStore("songs").openCursor();
+      request.onsuccess = () => { const cursor = request.result; if (!cursor) return; const {blob,...metadata} = cursor.value; result.push(metadata); cursor.continue(); };
+      tx.oncomplete = () => resolve(result.sort((a,b) => a.added - b.added));
+      tx.onerror = () => reject(tx.error);
+    });
+    render();
+  } catch { message("无法读取曲库，请检查浏览器存储权限。"); }
+};
+opening.onerror = () => { $("upload").disabled = true; $("count").textContent = "存储不可用"; message("当前浏览器无法保存音乐，请使用允许网站存储数据的普通浏览模式。"); };
+</script>
+</body>
+</html>
