@@ -5,6 +5,7 @@
   "start_url": "/music/",
   "scope": "/music/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#10172e",
   "theme_color": "#10172e",
   "icons": [
