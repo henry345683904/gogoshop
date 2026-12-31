@@ -50,7 +50,7 @@ input[type=search]{border-color:#ffffff30;background:#ffffff0d;box-shadow:inset 
 </div>
 <header><a class="brand" href="/">GO GO SHOP / MUSIC</a></header>
 <main>
-<section class="intro"><div><h1>留一点时间，听音乐。</h1><div class="sub">你的音乐，你的节奏。</div></div><button id="upload" class="primary">＋ 添加音乐</button></section>
+<section class="intro"><div><h1>留一点时间，听音乐。</h1><div class="sub">你的音乐，你的节奏。</div></div><button id="refresh" class="primary">刷新曲库</button></section>
 <section class="online-search" aria-labelledby="online-title">
 <h2 id="online-title">在线听音乐</h2>
 <form action="https://musicjx.com/" method="get" target="_blank" rel="noopener noreferrer">
@@ -59,9 +59,7 @@ input[type=search]{border-color:#ffffff30;background:#ffffff0d;box-shadow:inset 
 </form>
 <p>搜索结果将在 MusicJX 网站的新标签页中打开。</p>
 </section>
-<input id="file" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac,.opus" multiple>
-<div class="drop" id="drop">把音乐文件拖到这里，或点击“添加音乐”</div>
-<div class="notice">音乐保存在此设备的当前浏览器中，不会上传到服务器。清除网站数据会移除曲库，请保留原始文件。格式支持取决于浏览器。</div>
+<div class="notice" id="libraryNotice">云端曲库 · 所有设备均可收听，歌曲由专用电脑上传。</div>
 <div id="status" role="status" aria-live="polite"></div>
 <div class="toolbar"><span id="count">正在打开曲库…</span><input id="search" type="search" placeholder="搜索音乐" aria-label="搜索音乐"></div>
 <section id="tracks" aria-label="音乐列表"></section>
@@ -72,11 +70,14 @@ input[type=search]{border-color:#ffffff30;background:#ffffff0d;box-shadow:inset 
 <div class="volume"><span>音量</span><input id="volume" type="range" min="0" max="1" step=".01" value=".8" aria-label="音量"></div>
 </div></footer>
 <audio id="audio" preload="metadata"></audio>
+<script src="../store-config.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 const audio = $("audio");
-let database, songs = [], current = null, objectUrl = "", shuffled = false, repeat = 0, busy = false;
+let database, songs = [], localSongs = [], cloudSongs = [], current = null, objectUrl = "", shuffled = false, repeat = 0, catalogBusy = false, selection = 0;
+const cloudConfig = window.GOGO_SHOP_CONFIG || {};
+const cloudRoot = String(cloudConfig.supabaseUrl || "").replace(/\/$/,"");
 const time = value => Number.isFinite(value) ? `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2,"0")}` : "0:00";
 const message = text => { $("status").textContent = text; };
 function transaction(mode, action) {
@@ -96,7 +97,7 @@ function render() {
   if (!visible.length) {
     const empty = document.createElement("div");
     empty.className = "empty";
-    empty.textContent = songs.length ? "没有找到匹配的音乐" : "曲库还是空的，添加你的第一首音乐吧。";
+    empty.textContent = songs.length ? "没有找到匹配的音乐" : "云端曲库还没有歌曲，上传后会自动出现在这里。";
     $("tracks").append(empty);
   }
   for (const song of visible) {
@@ -114,29 +115,27 @@ function render() {
     title.textContent = song.name;
     const detail = document.createElement("div");
     detail.className = "detail";
-    detail.textContent = `${song.extension.toUpperCase()} · ${(song.size / 1048576).toFixed(1)} MB`;
+    detail.textContent = `${song.extension.toUpperCase()} · ${(song.size / 1048576).toFixed(1)} MB${song.local ? " · 仅此设备" : ""}`;
     meta.append(title,detail);
-    const remove = document.createElement("button");
-    remove.className = "remove";
-    remove.textContent = "移除";
-    remove.setAttribute("aria-label",`移除 ${song.name}`);
-    remove.onclick = () => removeSong(song);
-    row.append(button,meta,remove);
+    row.append(button,meta);
     $("tracks").append(row);
   }
   $("play").textContent = audio.paused ? "▶" : "Ⅱ";
   $("play").setAttribute("aria-label",audio.paused ? "播放" : "暂停");
 }
 async function select(id) {
+  const request = ++selection;
   try {
-    const song = await transaction("readonly",store => store.get(id));
+    let song = songs.find(item => item.id === id);
     if (!song) return;
+    if (song.local) song = {...await transaction("readonly",store => store.get(id)),local:true};
+    if (!song.name || request !== selection) return;
     audio.pause();
     audio.removeAttribute("src");
     if (objectUrl) URL.revokeObjectURL(objectUrl);
-    objectUrl = URL.createObjectURL(song.blob);
+    objectUrl = song.local ? URL.createObjectURL(song.blob) : "";
     current = id;
-    audio.src = objectUrl;
+    audio.src = song.local ? objectUrl : song.url;
     $("nowTitle").textContent = song.name;
     if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({title:song.name,artist:"我的音乐"});
     render();
@@ -157,46 +156,42 @@ function advance(direction, ended = false) {
   if (shuffled && songs.length > 1) next = (index + 1 + Math.floor(Math.random() * (songs.length - 1))) % songs.length;
   void select(songs[next].id);
 }
-async function removeSong(song) {
-  if (!confirm(`从此浏览器移除“${song.name}”？原始文件不会删除。`)) return;
-  try {
-    await transaction("readwrite",store => store.delete(song.id));
-    songs = songs.filter(item => item.id !== song.id);
-    if (current === song.id) {
-      audio.pause(); audio.removeAttribute("src"); audio.load();
-      URL.revokeObjectURL(objectUrl); objectUrl = ""; current = null;
-      $("nowTitle").textContent = "选择一首喜欢的音乐";
-      $("duration").textContent = "0:00";
-    }
-    render();
-  } catch { message("移除失败，请重试。"); }
+function mergeLibrary() {
+  const remaining = localSongs.filter(local => !cloudSongs.some(song => song.name === local.name && song.size === local.size));
+  songs = [...cloudSongs,...remaining];
+  $("libraryNotice").textContent = "云端曲库 · 所有设备均可收听，歌曲由专用电脑上传。" +
+    (remaining.length ? ` 本浏览器另有 ${remaining.length} 首旧版本地歌曲，标记为“仅此设备”，需在电脑上传原文件后才能跨设备听。` : "");
+  render();
 }
-async function upload(files) {
-  if (busy || !database) return;
-  busy = true; $("upload").disabled = true;
-  let added = 0, duplicates = 0, unsupported = 0;
+async function loadCloudLibrary() {
+  if (catalogBusy) return;
+  catalogBusy = true;
+  $("refresh").disabled = true;
   try {
-    for (const file of files) {
-      const extension = file.name.split(".").pop().toLowerCase();
-      if (!file.type.startsWith("audio/") && !/^(mp3|m4a|aac|wav|ogg|flac|opus|aiff|aif|weba)$/.test(extension)) { unsupported++; continue; }
-      const id = `${file.name}:${file.size}:${file.lastModified}`;
-      if (songs.some(song => song.id === id)) { duplicates++; continue; }
-      message(`正在保存 ${file.name}…`);
-      const song = {id,name:file.name.replace(/\.[^.]+$/,""),size:file.size,extension,added:Date.now()};
-      await transaction("readwrite",store => store.put({...song,blob:file}));
-      songs.push(song); added++; render();
+    if (!cloudRoot || !cloudConfig.supabasePublishableKey) throw new Error("Missing configuration");
+    const result = [];
+    for (let offset = 0; ; offset += 500) {
+      const response = await fetch(`${cloudRoot}/rest/v1/music_tracks?select=id,title,extension,size,object_path&order=created_at.asc,id.asc&limit=500&offset=${offset}`,{
+        headers:{apikey:cloudConfig.supabasePublishableKey},cache:"no-store",signal:AbortSignal.timeout(20000)
+      });
+      if (!response.ok) throw new Error(`Catalog HTTP ${response.status}`);
+      const page = await response.json();
+      if (!Array.isArray(page)) throw new Error("Invalid catalog");
+      for (const track of page) {
+        if (!/^[a-f0-9]{64}\.[a-z0-9]+$/.test(track.object_path)) continue;
+        result.push({id:`cloud:${track.id}`,name:track.title,extension:track.extension,size:Number(track.size),
+          url:`${cloudRoot}/storage/v1/object/public/music-library/${encodeURIComponent(track.object_path)}`});
+      }
+      if (page.length < 500) break;
     }
-    message(`已添加 ${added} 首${duplicates ? `，跳过 ${duplicates} 首重复文件` : ""}${unsupported ? `，忽略 ${unsupported} 个非音频文件` : ""}。`);
-  } catch { message(`已保存 ${added} 首。其余文件保存失败，可能是浏览器存储空间不足。`); }
-  finally { busy = false; $("upload").disabled = false; $("file").value = ""; render(); }
+    cloudSongs = result;
+    mergeLibrary();
+    message("");
+  } catch { message("云端曲库暂时无法加载，请检查网络后点击“刷新曲库”。"); }
+  finally { catalogBusy = false; $("refresh").disabled = false; }
 }
-$("upload").onclick = () => $("file").click();
-$("file").onchange = event => void upload([...event.target.files]);
+$("refresh").onclick = () => void loadCloudLibrary();
 $("search").oninput = render;
-for (const event of ["dragover","dragleave","drop"]) $("drop").addEventListener(event,e => {
-  e.preventDefault(); $("drop").classList.toggle("over",event === "dragover");
-  if (event === "drop") void upload([...e.dataTransfer.files]);
-});
 $("play").onclick = toggle;
 $("prev").onclick = () => advance(-1);
 $("next").onclick = () => advance(1);
@@ -228,16 +223,19 @@ opening.onsuccess = async () => {
   database = opening.result;
   try {
     // Load only metadata into memory. Audio blobs remain in browser storage.
-    songs = await new Promise((resolve,reject) => {
+    localSongs = await new Promise((resolve,reject) => {
       const result = [], tx = database.transaction("songs"), request = tx.objectStore("songs").openCursor();
-      request.onsuccess = () => { const cursor = request.result; if (!cursor) return; const {blob,...metadata} = cursor.value; result.push(metadata); cursor.continue(); };
+      request.onsuccess = () => { const cursor = request.result; if (!cursor) return; const {blob,...metadata} = cursor.value; result.push({...metadata,local:true}); cursor.continue(); };
       tx.oncomplete = () => resolve(result.sort((a,b) => a.added - b.added));
       tx.onerror = () => reject(tx.error);
     });
-    render();
-  } catch { message("无法读取曲库，请检查浏览器存储权限。"); }
+    mergeLibrary();
+  } catch { /* Cloud playback also works when old local storage is unavailable. */ }
 };
-opening.onerror = () => { $("upload").disabled = true; $("count").textContent = "存储不可用"; message("当前浏览器无法保存音乐，请使用允许网站存储数据的普通浏览模式。"); };
+opening.onerror = () => {};
+void loadCloudLibrary();
+window.setInterval(() => { if (!document.hidden) void loadCloudLibrary(); },30000);
+document.addEventListener("visibilitychange",() => { if (!document.hidden) void loadCloudLibrary(); });
 </script>
 </body>
 </html>
