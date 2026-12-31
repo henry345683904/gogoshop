@@ -24,6 +24,23 @@ Deno.serve(async (request) => {
   }
   try {
     const body = await request.json();
+    const client = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    if (body.action === "lyrics") {
+      if (typeof body.trackId !== "string" ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.trackId) ||
+          typeof body.lyrics !== "string" || body.lyrics.length > 100000 ||
+          !["lrc", "txt"].includes(body.format)) {
+        return reply({ error: "Invalid lyrics. Maximum 100000 characters." }, 400);
+      }
+      const { data, error } = await client.from("music_tracks").update({
+        lyrics: body.lyrics.replace(/^\uFEFF/, ""),
+        lyrics_format: body.format,
+        lyrics_updated_at: new Date().toISOString(),
+      }).eq("id", body.trackId).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) return reply({ error: "Track not found" }, 404);
+      return reply({ updated: true });
+    }
     const title = typeof body.title === "string" ? body.title.trim() : "";
     const extension = String(body.extension || "").toLowerCase();
     const hash = String(body.sha256 || "");
@@ -33,7 +50,6 @@ Deno.serve(async (request) => {
         size < 1 || size > maximumSize || !["prepare", "complete"].includes(body.action)) {
       return reply({ error: "Invalid music metadata or file larger than 50 MB" }, 400);
     }
-    const client = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { data: existing, error: existingError } = await client.from("music_tracks")
       .select("id").eq("sha256", hash).maybeSingle();
     if (existingError) throw existingError;
