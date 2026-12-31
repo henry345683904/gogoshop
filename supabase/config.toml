@@ -4,6 +4,9 @@ verify_jwt = true
 [functions.stripe-webhook]
 verify_jwt = false
 
+[functions.music-search]
+verify_jwt = false
+
 [functions.music-upload]
 # The desktop credential is validated by the function before issuing signed URLs.
 verify_jwt = false

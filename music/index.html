@@ -95,6 +95,11 @@ body:has(.lyrics-dialog[open]){overflow:hidden}
 .lyric-line{touch-action:manipulation}
 @media(max-width:650px){.lyrics-mini{padding:10px 12px;margin-top:12px;border-radius:20px}.lyrics-dialog .lyrics-lines{height:min(40dvh,330px)}}
 @media(max-height:500px){.lyrics-dialog .lyrics-lines{height:25dvh;min-height:40px}.lyrics-dialog{padding:12px 18px}.lyrics-song{margin:0 0 6px;font-size:18px}.lyrics-mini{margin-top:8px;padding:6px 12px}}
+.online-results{max-height:min(55dvh,450px);overflow:auto;overscroll-behavior:contain;margin-top:12px}
+.online-result{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #ffffff20}
+.online-result .meta{min-width:0}.online-result .title{font-size:14px}.online-result .detail{line-height:1.6}
+.source-listen{font-size:12px;padding:9px 11px;border:1px solid #ffffff30;border-radius:20px;white-space:nowrap;background:#ffffff0b}
+#onlineStatus{min-height:20px}#onlineResults:empty{display:none}
 </style>
 </head>
 <body>
@@ -112,11 +117,12 @@ body:has(.lyrics-dialog[open]){overflow:hidden}
 <nav class="music-nav" aria-label="音乐导航"><details class="online-menu" id="onlineMenu">
 <summary><span class="nav-search-icon" aria-hidden="true"></span>在线听音乐<span class="nav-chevron" aria-hidden="true"></span></summary>
 <div class="online-search">
-<form action="https://musicjx.com/" method="get" target="_blank" rel="noopener noreferrer">
-<input type="search" name="q" placeholder="输入歌曲名或歌手" aria-label="搜索在线音乐" maxlength="200" required>
-<button type="submit" class="primary">搜索 ↗</button>
+<form id="onlineForm" role="search">
+<input id="onlineQuery" type="search" name="q" placeholder="输入歌曲名或歌手" aria-label="搜索在线音乐" maxlength="200" required autocomplete="off">
+<button type="submit" class="primary">搜索</button>
 </form>
-<p>搜索结果将在 MusicJX 网站的新标签页中打开。</p>
+<p id="onlineStatus" role="status" aria-live="polite">输入后自动搜索，结果显示在这里。</p>
+<div id="onlineResults" class="online-results" aria-label="在线搜索结果"></div>
 </div>
 </details></nav></header>
 <main>
@@ -196,6 +202,65 @@ $("lyricsRepeat").innerHTML = icon("repeat");
 let database, songs = [], localSongs = [], cloudSongs = [], current = null, objectUrl = "", shuffled = false, repeat = 0, catalogBusy = false, selection = 0;
 const cloudConfig = window.GOGO_SHOP_CONFIG || {};
 const cloudRoot = String(cloudConfig.supabaseUrl || "").replace(/\/$/,"");
+let onlineTimer, onlineAbort, onlineSequence = 0, onlineComposing = false;
+async function searchOnline() {
+  clearTimeout(onlineTimer);
+  onlineAbort?.abort();
+  const sequence = ++onlineSequence;
+  const query = $("onlineQuery").value.trim();
+  $("onlineResults").replaceChildren();
+  if (!query) { $("onlineStatus").textContent = "输入后自动搜索，结果显示在这里。"; return; }
+  $("onlineStatus").textContent = "正在搜索…";
+  const controller = new AbortController();
+  onlineAbort = controller;
+  const timeout = setTimeout(() => controller.abort(),25000);
+  try {
+    const response = await fetch(`${cloudRoot}/functions/v1/music-search?q=${encodeURIComponent(query)}`,{
+      signal:controller.signal
+    });
+    if (!response.ok) throw new Error("Search unavailable");
+    const data = await response.json();
+    if (sequence !== onlineSequence) return;
+    if (!Array.isArray(data.songs)) throw new Error("Invalid response");
+    for (const song of data.songs) {
+      const row = document.createElement("article");
+      row.className = "online-result";
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      const title = document.createElement("div");
+      title.className = "title";
+      title.textContent = song.title;
+      const detail = document.createElement("div");
+      detail.className = "detail";
+      detail.textContent = [song.artist,song.album].filter(Boolean).join(" · ");
+      meta.append(title,detail);
+      const link = document.createElement("a");
+      const source = new URL(song.pageUrl);
+      if (source.protocol !== "https:" || source.hostname !== "musicjx.com") continue;
+      link.href = source.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.className = "source-listen";
+      link.textContent = "来源收听 ↗";
+      link.setAttribute("aria-label",`在来源网站收听 ${song.title}`);
+      row.append(meta,link);
+      $("onlineResults").append(row);
+    }
+    $("onlineStatus").textContent = data.songs.length ? `找到 ${data.songs.length} 首，点击“来源收听”打开播放页面。` : "没有找到歌曲，试试其他歌名或歌手。";
+  } catch {
+    if (sequence === onlineSequence) $("onlineStatus").textContent = "搜索暂时失败，请点击搜索重试。";
+  } finally { clearTimeout(timeout); }
+}
+function scheduleOnlineSearch() {
+  clearTimeout(onlineTimer);
+  onlineAbort?.abort();
+  ++onlineSequence;
+  if (!onlineComposing) onlineTimer = setTimeout(searchOnline,600);
+}
+$("onlineQuery").addEventListener("input",scheduleOnlineSearch);
+$("onlineQuery").addEventListener("compositionstart",() => { onlineComposing=true; clearTimeout(onlineTimer); onlineAbort?.abort(); ++onlineSequence; });
+$("onlineQuery").addEventListener("compositionend",() => { onlineComposing=false; scheduleOnlineSearch(); });
+$("onlineForm").onsubmit = event => { event.preventDefault(); if (!onlineComposing) void searchOnline(); };
 let lyricCues = [], activeCue = -1, lyricsVersion = "", lyricsRequest = 0;
 function parseLyrics(text, format) {
   const lines = text.replace(/^\uFEFF/,"").split(/\r?\n/);
