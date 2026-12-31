@@ -42,6 +42,20 @@ input[type=search]{border-color:#ffffff30;background:#ffffff0d;box-shadow:inset 
 .lyric-line.current{color:#f5fbff;font-weight:650;background:#c0dcff16;border-radius:12px;text-shadow:0 0 18px #b6dfff55}
 .lyrics-hint{margin:20px 0;color:#aebdd6;text-align:center;font-size:13px;white-space:pre-wrap}
 @media(prefers-reduced-motion:reduce){.lyric-line{transition:none}}
+.control-glyph{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.icon,.mainPlay,.playTrack{display:inline-flex;align-items:center;justify-content:center;line-height:1;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.icon{width:44px;height:44px;padding:10px;border-radius:50%;position:relative}.icon.on{background:#d6e8ff12}.icon.on:after{content:"";position:absolute;bottom:2px;width:4px;height:4px;border-radius:50%;background:currentColor}
+.mainPlay{width:56px;height:56px;flex-shrink:0;box-shadow:inset 0 1px 2px #fff,0 6px 24px #adc9ff30}.mainPlay .control-glyph{width:25px;height:25px}
+.playTrack{position:relative;overflow:hidden;width:54px;height:54px;border-radius:15px;border:1px solid #ffffff38;background:radial-gradient(circle at 20% 5%,hsl(var(--cover-hue) 65% 75% / .65),transparent 65%),linear-gradient(145deg,hsl(var(--cover-hue) 45% 36%),hsl(calc(var(--cover-hue) + 45) 35% 20%));box-shadow:inset 0 1px 0 #ffffff35,0 4px 12px #080f3525}
+.cover-disc{position:absolute;width:37px;height:37px;border:1px solid #ffffff38;border-radius:50%;background:repeating-radial-gradient(circle,#17253d80 0 2px,#ffffff14 3px,#17253d80 4px);transform:translate(10px,8px)}
+.cover-disc:after{content:"";position:absolute;inset:13px;border-radius:50%;background:hsl(var(--cover-hue) 60% 78%);box-shadow:0 0 0 3px #ffffff18}
+.cover-action{position:relative;z-index:1;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#10203988;color:#fff;box-shadow:0 1px 6px #0002;backdrop-filter:blur(4px)}
+.cover-action .control-glyph{width:16px;height:16px}
+.track.active .playTrack{border-color:#d0efff;box-shadow:0 0 0 3px #c5e7ff15}
+.now{min-width:0;display:flex;align-items:center;gap:12px}.now-text{min-width:0;flex:1}
+.now-cover{width:44px;height:44px;border-radius:13px;flex-shrink:0;display:grid;place-items:center;background:linear-gradient(140deg,hsl(var(--cover-hue,215) 45% 58% / .7),hsl(calc(var(--cover-hue,215) + 45) 40% 32% / .7));border:1px solid #ffffff35;box-shadow:inset 0 1px 0 #fff3}
+.now-cover .control-glyph{width:21px;height:21px;color:#eff8ff}.repeat-one{position:absolute;font-size:10px;font-weight:700;line-height:1;background:#27374f;padding:1px 3px;border-radius:3px}
+@media(max-width:650px){.controls{justify-content:space-between;gap:8px;max-width:330px;margin:0 auto}.mainPlay{width:58px;height:58px}.playerInner{gap:12px}.player{padding:15px 20px max(16px,env(safe-area-inset-bottom))}.playTrack{width:52px;height:52px;border-radius:14px}.track{padding:13px 8px;gap:13px}.now-cover{width:38px;height:38px;border-radius:11px}.timeline{margin-top:12px}.title{font-size:15px}.detail{font-size:11px}.now .detail{display:block;font-size:10px;margin-top:3px}.player .nowTitle{font-size:13px}.lyrics-panel{margin-bottom:8px}main{margin-bottom:250px}}
 </style>
 </head>
 <body>
@@ -73,7 +87,7 @@ input[type=search]{border-color:#ffffff30;background:#ffffff0d;box-shadow:inset 
 <section id="tracks" aria-label="音乐列表"></section>
 </main>
 <footer class="player"><div class="playerInner">
-<div class="now"><div id="nowTitle" class="nowTitle">选择一首喜欢的音乐</div><div class="detail">我的音乐库</div></div>
+<div class="now"><div id="nowCover" class="now-cover" aria-hidden="true"></div><div class="now-text"><div id="nowTitle" class="nowTitle">选择一首喜欢的音乐</div><div class="detail">我的音乐库</div></div></div>
 <div><div class="controls"><button id="shuffle" class="icon" aria-label="随机播放" aria-pressed="false">⤨</button><button id="prev" class="icon" aria-label="上一首">❮</button><button id="play" class="mainPlay" aria-label="播放">▶</button><button id="next" class="icon" aria-label="下一首">❯</button><button id="repeat" class="icon" aria-label="列表循环" title="列表循环" aria-pressed="false">↻</button></div><div class="timeline"><span id="elapsed">0:00</span><input id="seek" type="range" min="0" max="100" step=".1" value="0" aria-label="播放进度"><span id="duration">0:00</span></div></div>
 <div class="volume"><span>音量</span><input id="volume" type="range" min="0" max="1" step=".01" value=".8" aria-label="音量"></div>
 </div></footer>
@@ -83,6 +97,26 @@ input[type=search]{border-color:#ffffff30;background:#ffffff0d;box-shadow:inset 
 "use strict";
 const $ = id => document.getElementById(id);
 const audio = $("audio");
+const iconPaths = {
+  play:'<path d="m9 5 11 7-11 7Z" fill="currentColor" stroke="none"/>',
+  pause:'<rect x="7" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/>',
+  prev:'<path d="M5 5v14"/><path d="m19 5-10 7 10 7Z" fill="currentColor" stroke="none"/>',
+  next:'<path d="M19 5v14"/><path d="m5 5 10 7-10 7Z" fill="currentColor" stroke="none"/>',
+  shuffle:'<path d="M3 6h3c4 0 8 12 12 12h3M3 18h3c1.6 0 3.3-2 5-5M14 8c1.5-1.3 2.7-2 4-2h3m-3-3 3 3-3 3m0 6 3 3-3 3"/>',
+  repeat:'<path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3"/>',
+  music:'<path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="3"/><ellipse cx="17" cy="16" rx="3" ry="3"/>'
+};
+function icon(name) {
+  return `<svg class="control-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${iconPaths[name]}</svg>`;
+}
+function coverHue(name) {
+  let value = 0;
+  for (const character of name) value = (value * 31 + character.codePointAt(0)) >>> 0;
+  return 185 + value % 150;
+}
+for (const name of ["shuffle","prev","next","repeat"]) $(name).innerHTML = icon(name);
+$("play").innerHTML = icon("play");
+$("nowCover").innerHTML = icon("music");
 let database, songs = [], localSongs = [], cloudSongs = [], current = null, objectUrl = "", shuffled = false, repeat = 0, catalogBusy = false, selection = 0;
 const cloudConfig = window.GOGO_SHOP_CONFIG || {};
 const cloudRoot = String(cloudConfig.supabaseUrl || "").replace(/\/$/,"");
@@ -191,7 +225,8 @@ function render() {
     row.className = "track" + (current === song.id ? " active" : "");
     const button = document.createElement("button");
     button.className = "playTrack";
-    button.textContent = current === song.id && !audio.paused ? "Ⅱ" : "▶";
+    button.style.setProperty("--cover-hue",coverHue(song.name));
+    button.innerHTML = `<span class="cover-disc" aria-hidden="true"></span><span class="cover-action">${icon(current === song.id && !audio.paused ? "pause" : "play")}</span>`;
     button.setAttribute("aria-label",`播放或暂停 ${song.name}`);
     button.onclick = () => current === song.id ? toggle() : select(song.id);
     const meta = document.createElement("div");
@@ -206,7 +241,7 @@ function render() {
     row.append(button,meta);
     $("tracks").append(row);
   }
-  $("play").textContent = audio.paused ? "▶" : "Ⅱ";
+  $("play").innerHTML = icon(audio.paused ? "play" : "pause");
   $("play").setAttribute("aria-label",audio.paused ? "播放" : "暂停");
 }
 async function select(id) {
@@ -224,6 +259,7 @@ async function select(id) {
     void loadLyrics(song);
     audio.src = song.local ? objectUrl : song.url;
     $("nowTitle").textContent = song.name;
+    $("nowCover").style.setProperty("--cover-hue",coverHue(song.name));
     if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({title:song.name,artist:"我的音乐"});
     render();
     await audio.play();
@@ -288,7 +324,7 @@ $("shuffle").onclick = () => { shuffled = !shuffled; $("shuffle").classList.togg
 $("repeat").onclick = () => {
   repeat = (repeat + 1) % 3;
   $("repeat").classList.toggle("on",repeat > 0);
-  $("repeat").textContent = repeat === 2 ? "↻₁" : "↻";
+  $("repeat").innerHTML = icon("repeat") + (repeat === 2 ? '<span class="repeat-one" aria-hidden="true">1</span>' : "");
   const label = ["循环关闭","列表循环","单曲循环"][repeat];
   $("repeat").title = label; $("repeat").setAttribute("aria-label",label); $("repeat").setAttribute("aria-pressed",String(repeat > 0));
 };
