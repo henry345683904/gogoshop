@@ -207,7 +207,8 @@ const songTags = new Map(), pendingTags = new Set();
 let tagWorkers = 0;
 function songDescription(song) {
   const tags = songTags.get(song.id);
-  return tags ? `${tags.artist || "未知歌手"} · ${tags.album || "未知专辑"}` : "正在读取歌手与专辑…";
+  if (song.artist || song.album || tags) return `${song.artist || tags?.artist || "未知歌手"} · ${song.album || tags?.album || "未知专辑"}`;
+  return "正在读取歌手与专辑…";
 }
 function updateSongDescriptions() {
   for (const row of $("tracks").children) {
@@ -217,7 +218,7 @@ function updateSongDescriptions() {
 }
 function loadSongTags() {
   while (tagWorkers<3) {
-    const song = songs.find(item => !songTags.has(item.id) && !pendingTags.has(item.id));
+    const song = songs.find(item => !(item.artist && item.album) && !songTags.has(item.id) && !pendingTags.has(item.id));
     if (!song) return;
     const cacheKey = `studio-tags-v1:${song.id}`;
     try {
@@ -493,7 +494,7 @@ async function loadCloudLibrary() {
     if (!cloudRoot || !cloudConfig.supabasePublishableKey) throw new Error("Missing configuration");
     const result = [];
     for (let offset = 0; ; offset += 500) {
-      const response = await fetch(`${cloudRoot}/rest/v1/music_tracks?select=id,title,extension,size,object_path,lyrics_updated_at&order=created_at.asc,id.asc&limit=500&offset=${offset}`,{
+      const response = await fetch(`${cloudRoot}/rest/v1/music_tracks?select=id,title,artist,album,extension,size,object_path,lyrics_updated_at&order=created_at.asc,id.asc&limit=500&offset=${offset}`,{
         headers:{apikey:cloudConfig.supabasePublishableKey},cache:"no-store",signal:AbortSignal.timeout(20000)
       });
       if (!response.ok) throw new Error(`Catalog HTTP ${response.status}`);
@@ -501,7 +502,7 @@ async function loadCloudLibrary() {
       if (!Array.isArray(page)) throw new Error("Invalid catalog");
       for (const track of page) {
         if (!/^[a-f0-9]{64}\.[a-z0-9]+$/.test(track.object_path)) continue;
-        result.push({id:`cloud:${track.id}`,cloudId:track.id,name:track.title,extension:track.extension,size:Number(track.size),lyricsUpdated:track.lyrics_updated_at,
+        result.push({id:`cloud:${track.id}`,cloudId:track.id,name:track.title,artist:track.artist,album:track.album,extension:track.extension,size:Number(track.size),lyricsUpdated:track.lyrics_updated_at,
           url:`${cloudRoot}/storage/v1/object/public/music-library/${encodeURIComponent(track.object_path)}`});
       }
       if (page.length < 500) break;
