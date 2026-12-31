@@ -152,6 +152,7 @@ main .toolbar{margin-top:0}
 </div></footer>
 <audio id="audio" preload="metadata"></audio>
 <script src="../store-config.js"></script>
+<script src="./metadata.js?v=1"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -202,6 +203,47 @@ $("lyricsNext").innerHTML = icon("next");
 $("lyricsPlay").innerHTML = icon("play");
 $("lyricsRepeat").innerHTML = icon("repeat");
 let database, songs = [], localSongs = [], cloudSongs = [], current = null, objectUrl = "", shuffled = false, repeat = 0, catalogBusy = false, selection = 0;
+const songTags = new Map(), pendingTags = new Set();
+let tagWorkers = 0;
+function songDescription(song) {
+  const tags = songTags.get(song.id);
+  return tags ? `${tags.artist || "未知歌手"} · ${tags.album || "未知专辑"}` : "正在读取歌手与专辑…";
+}
+function updateSongDescriptions() {
+  for (const row of $("tracks").children) {
+    const song = songs.find(item => item.id === row.dataset.songId);
+    if (song) row.querySelector(".detail").textContent = songDescription(song);
+  }
+}
+function loadSongTags() {
+  while (tagWorkers<3) {
+    const song = songs.find(item => !songTags.has(item.id) && !pendingTags.has(item.id));
+    if (!song) return;
+    const cacheKey = `studio-tags-v1:${song.id}`;
+    try {
+      const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+      if (cached && typeof cached.artist === "string" && typeof cached.album === "string") {
+        songTags.set(song.id,cached); updateSongDescriptions(); continue;
+      }
+    } catch { /* Browser storage is optional. */ }
+    pendingTags.add(song.id);
+    tagWorkers++;
+    void (async () => {
+      try {
+        const source = song.local ? {...song,...await transaction("readonly",store => store.get(song.id))} : song;
+        const parsed = await window.readMusicTags(source);
+        const tags = {artist:parsed.artist || "",album:parsed.album || ""};
+        songTags.set(song.id,tags);
+        try { localStorage.setItem(cacheKey,JSON.stringify(tags)); } catch {}
+      } catch {
+        songTags.set(song.id,{artist:"",album:""});
+      } finally {
+        pendingTags.delete(song.id); tagWorkers--;
+        updateSongDescriptions(); loadSongTags();
+      }
+    })();
+  }
+}
 const cloudConfig = window.GOGO_SHOP_CONFIG || {};
 const cloudRoot = String(cloudConfig.supabaseUrl || "").replace(/\/$/,"");
 let onlineTimer, onlineAbort, onlineSequence = 0, onlineComposing = false;
@@ -378,6 +420,7 @@ function render() {
   for (const song of visible) {
     const row = document.createElement("article");
     row.className = "track" + (current === song.id ? " active" : "");
+    row.dataset.songId = song.id;
     const button = document.createElement("button");
     button.className = "playTrack";
     button.style.setProperty("--cover-hue",coverHue(song.name));
@@ -391,7 +434,7 @@ function render() {
     title.textContent = song.name;
     const detail = document.createElement("div");
     detail.className = "detail";
-    detail.textContent = `${song.extension.toUpperCase()} · ${(song.size / 1048576).toFixed(1)} MB${song.local ? " · 仅此设备" : ""}`;
+    detail.textContent = songDescription(song);
     meta.append(title,detail);
     row.append(button,meta);
     $("tracks").append(row);
@@ -441,6 +484,7 @@ function mergeLibrary() {
   const remaining = localSongs.filter(local => !cloudSongs.some(song => song.name === local.name && song.size === local.size));
   songs = [...cloudSongs,...remaining];
   render();
+  loadSongTags();
 }
 async function loadCloudLibrary() {
   if (catalogBusy) return;
